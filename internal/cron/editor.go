@@ -14,10 +14,11 @@ type Editor struct {
 	backup  func(string) error
 	base    string
 	entries []entry
+	zones   zonePolicy
 }
 
 func Open(backend Backend, backup func(string) error) (*Editor, error) {
-	e := &Editor{backend: backend, backup: backup}
+	e := &Editor{backend: backend, backup: backup, zones: hostPolicy()}
 	if err := e.Reload(); err != nil {
 		return nil, err
 	}
@@ -36,10 +37,14 @@ func (e *Editor) Reload() error {
 
 func (e *Editor) Jobs() []*CronJob {
 	var jobs []*CronJob
+	zone := e.zones.resolve("")
 	for _, line := range e.entries {
 		if line.job != nil {
 			job := *line.job
+			job.Zone = zone
 			jobs = append(jobs, &job)
+		} else if key, value, ok := declaration(line.raw); ok && key == "CRON_TZ" {
+			zone = e.zones.resolve(value)
 		}
 	}
 	return jobs

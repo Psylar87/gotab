@@ -74,7 +74,6 @@ Both jobs share the same search path, but only `cleanup` has mail disabled.
 cron defaults that may vary by system. **Detected** identifies local information
 such as gotab's home directory or a verified Homebrew installation. Neither
 defaults nor local observations are measurements of a running cron job.
-`TZ` and `CRON_TZ` are shown as declarations; previews still use local time.
 
 gotab checks `HOMEBREW_PREFIX`, the `brew` launcher on your terminal's PATH,
 and standard macOS and Linux prefixes. It checks for the launcher and library
@@ -87,6 +86,24 @@ Use `↑`/`↓` or Page Up/Down to scroll, `v` to reveal or hide custom values,
 and `Esc` to return. Custom values are hidden each time you open the panel.
 The panel is read-only. Manual runs (`r`) use `sh` and the environment
 inherited by gotab, so their executable search path may differ from cron's.
+
+### Scheduling time zones
+
+The dashboard shows the scheduling zone and the abbreviation at the next
+run. gotab reads `/etc/localtime` when available. A `TZ` assignment affects
+the command environment, not the preview clock.
+
+macOS previews use system time. On Linux, gotab assumes Cronie-style
+`CRON_TZ` support when `/usr/sbin/crond` is executable and `/usr/sbin/cron`
+is not. This is a heuristic, not detection of the running daemon. Set
+`GOTAB_CRON_TZ=1` for a supporting daemon or `GOTAB_CRON_TZ=0` to force
+system-time previews. This setting only changes gotab's previews.
+
+With support enabled, `CRON_TZ=America/New_York` applies to subsequent
+jobs until replaced or cleared. Unknown zones suppress the next-run preview.
+Previews match wall-clock times: a skipped spring hour has no match and a
+repeated fall hour can match twice. Cron daemons may apply different rules
+for missed or repeated runs.
 
 ### Schedule builder
 
@@ -113,6 +130,7 @@ Default data directory: `~/.gotab/`
 | Variable | Description | Default |
 |----------|-------------|---------|
 | `GOTAB_HOME` | Data directory for backups and logs | `~/.gotab/` |
+| `GOTAB_CRON_TZ` | Honor `CRON_TZ` in previews (`1` or `0`) | Platform-dependent |
 
 The legacy `GOTAB_DB_PATH` setting still works when `GOTAB_HOME` is unset.
 

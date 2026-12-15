@@ -14,12 +14,14 @@ import (
 )
 
 type environmentPanel struct {
-	job    string
-	vars   map[string]string
-	local  cron.LocalEnvironment
-	custom []string
-	offset int
-	reveal bool
+	job      string
+	vars     map[string]string
+	local    cron.LocalEnvironment
+	zone     string
+	zoneNote string
+	custom   []string
+	offset   int
+	reveal   bool
 }
 
 func (m *Model) openEnvironment() {
@@ -33,6 +35,13 @@ func (m *Model) openEnvironment() {
 		return
 	}
 	m.environment = environmentPanel{job: job.Name, vars: vars, local: cron.InspectLocal(job.Command, vars)}
+	if job.Schedule != "@reboot" {
+		m.environment.zone = "Unknown"
+		if job.Zone.Location != nil {
+			m.environment.zone = job.Zone.Location.String()
+		}
+		m.environment.zoneNote = job.Zone.Note
+	}
 	for _, key := range slices.Sorted(maps.Keys(vars)) {
 		if !slices.Contains(standardVariables, key) {
 			m.environment.custom = append(m.environment.custom, key)
@@ -143,6 +152,15 @@ func (p environmentPanel) lines(w int) []string {
 			}
 		default:
 			add(key, environmentValue(value), declared)
+		}
+	}
+	if p.zone != "" {
+		add("Preview TZ", p.zone, "")
+		if p.zoneNote != "" {
+			note(p.zoneNote, stylePaused)
+		}
+		if _, declared := p.vars["TZ"]; declared {
+			note("TZ applies to the command, not the schedule preview.", StyleHelp)
 		}
 	}
 	if len(p.custom) > 0 {

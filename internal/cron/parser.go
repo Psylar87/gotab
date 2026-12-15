@@ -141,15 +141,6 @@ func HumanReadable(schedule string) string {
 	return schedule
 }
 
-func NextRun(schedule string) (time.Time, error) {
-	spec, err := parseSchedule(schedule)
-	if err != nil {
-		return time.Time{}, err
-	}
-
-	return spec.Next(time.Now()), nil
-}
-
 func expandShortcut(schedule string) string {
 	schedule = strings.TrimSpace(schedule)
 

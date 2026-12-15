@@ -23,15 +23,17 @@ func relativeTime(delay time.Duration) string {
 	}
 }
 
-func nextLabel(job *cron.CronJob, width int) string {
+func nextLabel(job *cron.CronJob, t time.Time, width int) string {
 	if job.Stopped {
 		return "—"
 	}
 	if job.Schedule == "@reboot" {
 		return "At startup"
 	}
-	t, err := cron.NextRun(job.Schedule)
-	if err != nil || t.IsZero() {
+	if job.Zone.Location == nil {
+		return "Invalid zone"
+	}
+	if t.IsZero() {
 		return "—"
 	}
 	delay := time.Until(t)
@@ -50,6 +52,38 @@ func nextLabel(job *cron.CronJob, width int) string {
 	return "—"
 }
 
+func zoneLabel(job *cron.CronJob, next time.Time) string {
+	if job.Schedule == "@reboot" {
+		return "Not time-based"
+	}
+	loc := job.Zone.Location
+	if loc == nil {
+		return "Invalid CRON_TZ"
+	}
+	if next.IsZero() {
+		next = time.Now().In(loc)
+	}
+	abbr, _ := next.Zone()
+	if loc.String() == abbr || abbr == "" {
+		return loc.String()
+	}
+	return fmt.Sprintf("%s (%s)", loc, abbr)
+}
+
+func nextCell(job *cron.CronJob, width int) string {
+	next, err := job.NextRunAt(time.Now())
+	if err != nil {
+		return "—"
+	}
+	if !next.IsZero() {
+		abbr, _ := next.Zone()
+		if abbr != "" && width-len(abbr)-1 >= 14 {
+			return nextLabel(job, next, width-len(abbr)-1) + " " + abbr
+		}
+	}
+	return nextLabel(job, next, width)
+}
+
 func jobDetails(job *cron.CronJob, w, budget int) []string {
 	if budget < 3 || w < 24 {
 		return nil
@@ -66,13 +100,27 @@ func jobDetails(job *cron.CronJob, w, budget int) []string {
 		status = stylePaused.Render("○ Paused")
 	}
 	top := []string{rule}
-	bottom := []string{label("Next run") + nextLabel(job, width), label("Status") + status, rule}
+	next, err := job.NextRunAt(time.Now())
+	nextText := nextLabel(job, next, width)
+	if err != nil {
+		nextText = "Invalid schedule"
+	}
+	bottom := []string{label("Next run") + nextText}
+	if budget >= 7 {
+		bottom = append(bottom, label("Time zone")+truncateToWidth(zoneLabel(job, next), width))
+	}
+	if budget >= 9 && job.Zone.Note != "" && job.Schedule != "@reboot" {
+		bottom = append(bottom, stylePaused.Render(truncateToWidth(job.Zone.Note, w)))
+	}
+	bottom = append(bottom, label("Status")+status)
 	if budget >= 10 {
 		top = append(top, styleName.Render(truncateToWidth(job.Name, w)))
 	}
 	if budget >= 13 {
 		top = append(top, "")
-		bottom = append(bottom[:2], "", rule, "")
+		bottom = append(bottom, "", rule, "")
+	} else {
+		bottom = append(bottom, rule)
 	}
 	wrap := func(text string, limit int) []string {
 		parts := strings.Split(ansi.Wrap(strings.ReplaceAll(text, "\t", " "), width, ""), "\n")

@@ -102,7 +102,7 @@ func (m *Model) renderList() string {
 		if job.Stopped {
 			next = "Paused"
 		} else if nextWidth > 6 {
-			next = nextLabel(job, nextWidth)
+			next = nextCell(job, nextWidth)
 		}
 		line := row(" ", job.Name, job.Schedule, next)
 		if i == m.SelectedIndex {

@@ -8,6 +8,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- Background checks for external crontab edits and removal, with persistent
+  warnings, confirmed reloads and a second conflict check after backup.
 - Time zone labels and next-run previews using the system clock or scoped
   `CRON_TZ` settings, with `GOTAB_CRON_TZ` to override preview behavior.
 - A read-only job environment view (`e`) that distinguishes declarations,

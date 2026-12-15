@@ -106,13 +106,17 @@ func prepareReloadConfirm(m *Model) {
 	if m.editor.Dirty() {
 		m.ConfirmMessage = "Discard unsaved changes and reload crontab?"
 	}
-	m.ConfirmAction = m.editor.Reload
+	m.ConfirmAction = m.syncAction(m.editor.Reload)
 }
 
 func prepareSaveConfirm(m *Model) {
+	if m.external.changed {
+		m.CurrentView = ViewConflict
+		return
+	}
 	m.CurrentView = ViewConfirm
 	m.ConfirmMessage = "Save to system crontab?"
-	m.ConfirmAction = m.editor.Save
+	m.ConfirmAction = m.syncAction(m.editor.Save)
 }
 
 func prepareBackupConfirm(m *Model) {

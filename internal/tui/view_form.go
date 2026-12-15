@@ -72,6 +72,9 @@ func (m *Model) renderJobForm() string {
 		hint = "↑↓ Change  Tab Next"
 	}
 	lines = append(lines, "")
+	if m.external.changed {
+		lines = append(lines, stylePending.Render("External changes detected"))
+	}
 	for _, line := range wrapSegments([]string{hint, "Enter Save", "Esc Cancel"}, "   ", w) {
 		lines = append(lines, StyleHelp.Render(line))
 	}

@@ -38,6 +38,19 @@ Edits, including pause and resume, stay in memory until you press `s` and
 confirm. Reloading or quitting discards unsaved changes. If another tool
 changes the installed crontab, gotab refuses to save over it.
 
+### External changes
+
+While open, gotab checks the installed crontab every 30 seconds, including
+when another tool clears it. A change on the dashboard opens a notice.
+`Esc` keeps your draft and leaves a warning on the dashboard. If you're
+editing a form, the check leaves the form open. Press `i` on the dashboard
+to reload; only confirming the reload discards your draft.
+
+Checks compare the entire installed text, including comments. A read error
+is reported separately and never treated as an empty crontab. A confirmed
+save checks before backup and again immediately before installation. Native
+`crontab` cannot make the final check and installation atomic.
+
 ### Keyboard Shortcuts
 
 | Key | Action |

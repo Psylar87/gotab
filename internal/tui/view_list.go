@@ -65,6 +65,21 @@ func (m *Model) renderList() string {
 	if m.editor.Dirty() {
 		top[1] = stylePending.Render("Unsaved changes · s Save")
 	}
+	if m.external.changed {
+		warning := "External changes detected · i Reload"
+		if w < len(warning) {
+			warning = "Changed · i Reload"
+		}
+		if m.editor.Dirty() {
+			top[1] = stylePending.Render("Unsaved changes")
+			top = append(top, stylePending.Render(warning))
+		} else {
+			top[1] = stylePending.Render(warning)
+		}
+	}
+	if m.external.readErr != nil {
+		top = append(top, StyleError.Render(truncateToWidth("Check failed: "+m.external.readErr.Error(), w)))
+	}
 	selected := m.GetSelectedJob()
 	footer := shortcutRows(w, h, selected)
 	if m.ErrMsg != "" {

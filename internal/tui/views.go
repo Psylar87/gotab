@@ -20,7 +20,7 @@ func (m *Model) contentAreaSize() (int, int) {
 		limit = 44
 	case ViewEnvironment:
 		limit = 72
-	case ViewConfirm, ViewHelp:
+	case ViewConfirm, ViewHelp, ViewConflict:
 		limit = 56
 	}
 	return max(1, min(limit, w-6)), max(1, h-4)
@@ -40,6 +40,8 @@ func (m *Model) View() string {
 		title, body = "Job Logs", m.renderLogs()
 	case ViewConfirm:
 		title, body = "Confirm Action", m.renderConfirm()
+	case ViewConflict:
+		title, body = "External Changes", m.renderConflict()
 	case ViewHelp:
 		title, body = "Keyboard Shortcuts", renderHelp(w)
 	case ViewEnvironment:

@@ -17,6 +17,7 @@ const (
 	ViewConfirm
 	ViewHelp
 	ViewEnvironment
+	ViewConflict
 )
 
 type Model struct {
@@ -30,6 +31,7 @@ type Model struct {
 
 	form        jobForm
 	environment environmentPanel
+	external    externalState
 
 	LogsContent string
 	LogJobID    string
@@ -53,13 +55,18 @@ func NewModel(editor *cron.Editor) *Model {
 }
 
 func (m *Model) Init() tea.Cmd {
-	return tea.Every(time.Minute, func(t time.Time) tea.Msg { return minuteTick(t) })
+	return tea.Every(30*time.Second, func(time.Time) tea.Msg { return checkTick{} })
 }
 
-type minuteTick time.Time
-
 func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
-	if _, ok := msg.(minuteTick); ok {
+	switch msg := msg.(type) {
+	case checkTick:
+		return m, m.checkExternal()
+	case checkResult:
+		if msg.generation == m.external.generation {
+			m.recordCheck(msg.err)
+		}
+		// Schedule only after completion so background reads never pile up.
 		return m, m.Init()
 	}
 	if m.CurrentView == ViewAdd || m.CurrentView == ViewEdit {
@@ -100,6 +107,13 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 func handleKeyPress(m *Model, key string) *Model {
 	switch m.CurrentView {
+	case ViewConflict:
+		switch key {
+		case "i":
+			prepareReloadConfirm(m)
+		case "esc", "escape":
+			m.CurrentView = ViewList
+		}
 	case ViewConfirm:
 		m = handleConfirmKeyDown(m, key)
 	case ViewEnvironment:

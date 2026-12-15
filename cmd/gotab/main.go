@@ -3,6 +3,7 @@ package main
 import (
 	"fmt"
 	"os"
+	"runtime/debug"
 
 	"github.com/Psylar87/gotab/internal/config"
 	"github.com/Psylar87/gotab/internal/cron"
@@ -11,7 +12,45 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 )
 
+// Release builds can set version with -ldflags "-X main.version=vX.Y.Z".
+var version string
+
+func buildVersion() string {
+	if version != "" {
+		return version
+	}
+	if info, ok := debug.ReadBuildInfo(); ok && info.Main.Version != "" && info.Main.Version != "(devel)" {
+		return info.Main.Version
+	}
+	return "dev"
+}
+
+const usage = `Usage: gotab [--help | --version]
+
+Open the current user's crontab in a terminal editor.
+Press ? for shortcuts, u to review changes, and s to save with confirmation.
+System cron continues running scheduled jobs after you quit.
+
+  -h, --help    Show this help and exit
+      --version Show the build version and exit
+`
+
 func main() {
+	if len(os.Args) == 2 {
+		switch os.Args[1] {
+		case "-h", "--help":
+			fmt.Print(usage)
+			return
+		case "--version":
+			fmt.Println("gotab", buildVersion())
+			return
+		}
+	}
+	if len(os.Args) > 1 {
+		fmt.Fprint(os.Stderr, usage)
+		os.Exit(2)
+	}
+
 	if err := config.EnsureDirs(); err != nil {
 		fmt.Fprintf(os.Stderr, "Failed to prepare data directories: %v\n", err)
 		os.Exit(1)

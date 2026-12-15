@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- `gotab --help` and `gotab --version` work without opening the editor.
 - Pending job counts and markers on the dashboard, with a scrollable `u`
   review showing edits and deletions before saving. Reverted edits restore
   the original crontab text and clear their markers.

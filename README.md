@@ -31,6 +31,9 @@ go build -o gotab ./cmd/gotab
 gotab
 ```
 
+Run `gotab --help` for a quick guide or `gotab --version` to check the
+installed build. Both work without a `crontab` command or a terminal.
+
 gotab edits the current user's native crontab. It requires the `crontab`
 command on your `PATH`. System cron runs the jobs even after you close gotab.
 

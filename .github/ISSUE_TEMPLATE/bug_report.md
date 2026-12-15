@@ -23,8 +23,8 @@ If applicable, add screenshots to help explain your problem.
 
 **Environment:**
 - OS: [e.g., macOS, Linux]
-- Go version: [e.g., 1.21]
-- gotab version: [e.g., 1.0.0]
+- Go version (if built from source): [output of `go version`]
+- gotab version: [output of `gotab --version`]
 
 **Additional context**
 Add any other context about the problem here.

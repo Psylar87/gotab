@@ -115,3 +115,42 @@ func TestEditorRejectsInvalidEdit(t *testing.T) {
 	require.False(t, e.Dirty())
 	require.Equal(t, job, e.Jobs()[0])
 }
+
+func TestExternalCheckProtectsDraft(t *testing.T) {
+	f := &fakeBackend{text: "@daily original\n"}
+	e, err := Open(f, f.backup)
+	require.NoError(t, err)
+	require.NoError(t, e.Put("", "new", "true", "@weekly"))
+	draft := e.content()
+	require.NoError(t, e.CheckExternal())
+	for _, change := range []string{"# changed\n@daily original\n", ""} {
+		f.text = change
+		require.ErrorIs(t, e.CheckExternal(), ErrExternalChange)
+		require.ErrorIs(t, e.Save(), ErrExternalChange)
+		require.Equal(t, draft, e.content())
+		require.Empty(t, f.backups)
+		require.Zero(t, f.installs)
+	}
+	f.readErr = errors.New("access denied")
+	require.ErrorIs(t, e.CheckExternal(), f.readErr)
+	require.Equal(t, draft, e.content())
+	f.readErr = nil
+	require.NoError(t, e.Reload())
+	require.Empty(t, e.Jobs())
+	require.NoError(t, e.CheckExternal())
+}
+
+func TestSaveChecksAgainAfterBackup(t *testing.T) {
+	f := &fakeBackend{text: "@daily original\n"}
+	e, err := Open(f, func(text string) error {
+		f.text = "@weekly other\n"
+		return f.backup(text)
+	})
+	require.NoError(t, err)
+	require.NoError(t, e.Delete(e.Jobs()[0].ID))
+	require.ErrorIs(t, e.Save(), ErrExternalChange)
+	require.Zero(t, f.installs)
+	require.Equal(t, "@weekly other\n", f.text)
+	require.Equal(t, []string{"@daily original\n"}, f.backups)
+	require.True(t, e.Dirty())
+}

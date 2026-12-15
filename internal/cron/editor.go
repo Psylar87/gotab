@@ -8,6 +8,8 @@ import (
 	"github.com/google/uuid"
 )
 
+var ErrExternalChange = errors.New("crontab changed externally; reload before saving")
+
 // Editor stages changes in memory. Only Save installs a new crontab.
 type Editor struct {
 	backend Backend
@@ -130,6 +132,20 @@ func (e *Editor) content() string {
 
 func (e *Editor) Dirty() bool { return e.content() != e.base }
 
+// CheckExternal compares the installed text with the last load or save.
+// A value receiver snapshots the baseline before a background read starts.
+// Neither the draft nor the installed table is changed by this check.
+func (e Editor) CheckExternal() error {
+	current, err := e.backend.Read()
+	if err != nil {
+		return fmt.Errorf("check crontab: %w", err)
+	}
+	if current != e.base {
+		return ErrExternalChange
+	}
+	return nil
+}
+
 func (e *Editor) Backup() error {
 	text, err := e.backend.Read()
 	if err != nil {
@@ -139,19 +155,20 @@ func (e *Editor) Backup() error {
 }
 
 func (e *Editor) Save() error {
+	if err := e.CheckExternal(); err != nil {
+		return err
+	}
 	text := e.content()
 	if text == e.base {
 		return nil
 	}
-	current, err := e.backend.Read()
-	if err != nil {
-		return fmt.Errorf("check crontab: %w", err)
-	}
-	if current != e.base {
-		return errors.New("crontab changed externally; reload before saving")
-	}
-	if err := e.backup(current); err != nil {
+	if err := e.backup(e.base); err != nil {
 		return fmt.Errorf("backup failed: %w", err)
+	}
+	// Creating the snapshot may take time. Narrow the race before crontab -;
+	// native crontab does not provide an atomic compare-and-install.
+	if err := e.CheckExternal(); err != nil {
+		return err
 	}
 	if err := e.backend.Install(text); err != nil {
 		return fmt.Errorf("install crontab: %w", err)

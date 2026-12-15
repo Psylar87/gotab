@@ -2,11 +2,24 @@
 
 Thank you for your interest in contributing to gotab!
 
+## Guiding principles
+
+Apply these rules to every change:
+
+1. Never silently discard a user's crontab entries.
+2. Never modify the system crontab without explicit confirmation.
+3. Never require a background service.
+4. Remain compatible with conventional `crontab -e`.
+5. Uninstalling gotab must not stop active scheduled jobs.
+
+Use isolated backends for tests. Verify that untouched content survives edits
+byte for byte, including unsupported syntax and manually disabled jobs.
+
 ## Getting Started
 
 1. Fork the repository
 2. Clone your fork: `git clone https://github.com/YOUR_USERNAME/gotab.git`
-3. Create a feature branch: `git checkout -b feature/my-feature`
+3. Create a feature branch: `git switch -c feat/my-feature`
 
 ## Development Setup
 
@@ -33,12 +46,22 @@ go build -o gotab ./cmd/gotab
 
 ## Commit Messages
 
-Use clear, descriptive commit messages:
+Use [Conventional Commits](https://www.conventionalcommits.org/). Give each
+commit one purpose, keep it buildable, and explain significant decisions in
+the body. Use an imperative subject with an optional scope:
 - `feat: add job pause/resume functionality`
 - `fix: validate cron schedule before saving`
 - `docs: update keyboard shortcuts in README`
 
-## Pull Request Process
+## Integration
+
+For solo development, a pull request is optional. Run the checks in
+`AGENTS.md` on the feature branch, then switch to `main` and run
+`git merge --ff-only <branch>`. If Git reports divergence, inspect both
+histories before proceeding. Push completed milestones and tag reviewed
+releases using semantic versions.
+
+For contributions through a pull request:
 
 1. Update documentation if needed
 2. Add tests for new functionality

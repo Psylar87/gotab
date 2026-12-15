@@ -12,8 +12,12 @@ concurrency:
   cancel-in-progress: true
 jobs:
   test:
-    name: Test
-    runs-on: ubuntu-latest
+    name: Test (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 15
     steps:
       - name: Checkout code
@@ -27,11 +31,13 @@ jobs:
         run: go mod download
       - name: Run tests
         run: go test -v -race -coverprofile=coverage.out ./...
+      - name: Fuzz crontab preservation
+        run: go test ./internal/cron -run '^$' -fuzz '^FuzzDocumentRoundTrip$' -fuzztime=15s -parallel=2
       - name: Upload coverage
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: coverage
+          name: coverage-${{ matrix.os }}
           path: coverage.out
           if-no-files-found: warn
   lint:
@@ -68,7 +74,12 @@ jobs:
       - name: Run go vet
         run: go vet ./...
   build:
-    name: Build
+    name: Build (${{ matrix.goos }}/${{ matrix.goarch }})
+    strategy:
+      fail-fast: false
+      matrix:
+        goos: [linux, darwin]
+        goarch: [amd64, arm64]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -79,7 +90,9 @@ jobs:
         with:
           go-version-file: go.mod
           cache: true
-      - name: Build packages
-        run: go build -v ./...
-      - name: Build binary
-        run: go build -o gotab ./cmd/gotab
+      - name: Build standalone binary
+        env:
+          CGO_ENABLED: '0'
+          GOOS: ${{ matrix.goos }}
+          GOARCH: ${{ matrix.goarch }}
+        run: go build -o "$RUNNER_TEMP/gotab" ./cmd/gotab

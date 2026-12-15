@@ -37,6 +37,18 @@ golangci-lint run
 go build -o gotab ./cmd/gotab
 ```
 
+CI runs race tests and a short crontab preservation fuzz test on macOS and
+Linux. It also cross-compiles the CLI for both OSes on amd64 and arm64.
+For longer local fuzzing and a 2,000-job performance baseline, run:
+
+```bash
+go test ./internal/cron -run '^$' -fuzz '^FuzzDocumentRoundTrip$' -fuzztime=1m
+go test ./internal/cron -run '^$' -bench '^BenchmarkLargeDocument$' -benchmem
+```
+
+The system-backend tests put a fake `crontab` alone on `PATH` and write
+tables and backups under temporary directories.
+
 ## Code Style
 
 - Follow standard Go conventions

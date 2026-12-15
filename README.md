@@ -38,6 +38,17 @@ Edits, including pause and resume, stay in memory until you press `s` and
 confirm. Reloading or quitting discards unsaved changes. If another tool
 changes the installed crontab, gotab refuses to save over it.
 
+### Reviewing pending changes
+
+Press `u` to review the draft. The dashboard marks added (`+`), modified
+(`~`), paused (`○`) and resumed (`●`) jobs. Deleted jobs (`−`) appear in
+the review with their original schedule and command. Each job counts once,
+even if you edit it several times. Reverting an edit or deleting a newly
+created job removes it from the review.
+
+Scroll with `↑`/`↓` or `PgUp`/`PgDn`. Press `Esc` to return to the dashboard
+or `s` to confirm saving the entire draft.
+
 ### External changes
 
 While open, gotab checks the installed crontab every 30 seconds, including
@@ -63,6 +74,7 @@ save checks before backup and again immediately before installation. Native
 | `r` | Run job now |
 | `e` | Inspect the selected job's crontab environment |
 | `i` | Reload from system crontab |
+| `u` | Review pending changes |
 | `s` | Save to system crontab |
 | `b` | Back up the installed crontab |
 | `l` | View manual run logs |

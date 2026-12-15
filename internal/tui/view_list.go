@@ -40,7 +40,7 @@ func shortcutRows(w, h int, selected *cron.CronJob) []string {
 
 func renderHelp(w int) string {
 	lines := []string{"↑/↓ or j/k   Navigate jobs"}
-	for _, s := range append(jobKeys("Pause/Resume"), appKeys...) {
+	for _, s := range append(append(jobKeys("Pause/Resume"), appKeys...), "u Review changes") {
 		key, action, _ := strings.Cut(s, " ")
 		lines = append(lines, styleKey.Render(fitToWidth(key, 11))+action)
 	}
@@ -62,16 +62,28 @@ func (m *Model) renderList() string {
 		title = fitToWidth(title, w-lipgloss.Width(count)) + count
 	}
 	top := []string{title, ""}
-	if m.editor.Dirty() {
-		top[1] = stylePending.Render("Unsaved changes · s Save")
+	markers := make(map[string]string, len(m.changes))
+	if n := len(m.changes); n > 0 {
+		for _, change := range m.changes {
+			if change.Kind != cron.Deleted {
+				markers[change.After.ID] = changeMarker(change.Kind)
+			}
+		}
+		summary := fmt.Sprintf("Unsaved changes: %d · u Review", n)
+		if lipgloss.Width(summary) > w {
+			summary = fmt.Sprintf("%d pending · u Review", n)
+		}
+		if !m.external.changed && lipgloss.Width(summary)+9 <= w {
+			summary += " · s Save"
+		}
+		top[1] = stylePending.Render(summary)
 	}
 	if m.external.changed {
 		warning := "External changes detected · i Reload"
 		if w < len(warning) {
 			warning = "Changed · i Reload"
 		}
-		if m.editor.Dirty() {
-			top[1] = stylePending.Render("Unsaved changes")
+		if len(m.changes) > 0 {
 			top = append(top, stylePending.Render(warning))
 		} else {
 			top[1] = stylePending.Render(warning)
@@ -98,8 +110,13 @@ func (m *Model) renderList() string {
 	if w < 54 {
 		nextWidth = 6
 	}
-	nameWidth := (w - nextWidth - 6) / 2
-	scheduleWidth := w - nextWidth - nameWidth - 6
+	prefixWidth := 1
+	if len(markers) > 0 {
+		prefixWidth += 2
+	}
+	padding := prefixWidth + 5
+	nameWidth := (w - nextWidth - padding) / 2
+	scheduleWidth := w - nextWidth - nameWidth - padding
 	row := func(marker, label, schedule, next string) string {
 		return marker + " " + fitToWidth(label, nameWidth) + "  " + fitToWidth(schedule, scheduleWidth) + "  " + fitToWidth(next, nextWidth)
 	}
@@ -107,7 +124,7 @@ func (m *Model) renderList() string {
 	if nextWidth == 6 {
 		last = "State"
 	}
-	top = append(top, StyleHelp.Render(row(" ", "Name", "Schedule", last)))
+	top = append(top, StyleHelp.Render(row(strings.Repeat(" ", prefixWidth), "Name", "Schedule", last)))
 	visible := max(1, h-len(top)-len(details)-len(footer))
 	m.ScrollOffset = max(0, min(m.ScrollOffset, len(m.Jobs)-visible, m.SelectedIndex))
 	m.ScrollOffset = max(m.ScrollOffset, m.SelectedIndex-visible+1)
@@ -119,13 +136,20 @@ func (m *Model) renderList() string {
 		} else if nextWidth > 6 {
 			next = nextCell(job, nextWidth)
 		}
-		line := row(" ", job.Name, job.Schedule, next)
+		prefix := " "
 		if i == m.SelectedIndex {
-			line = StyleInfo.Bold(true).Render(row("▸", job.Name, job.Schedule, next))
+			prefix = StyleInfo.Render("▸")
+		}
+		if len(markers) > 0 {
+			prefix += " " + fitToWidth(markers[job.ID], 1)
+		}
+		line := row("", job.Name, job.Schedule, next)
+		if i == m.SelectedIndex {
+			line = StyleInfo.Bold(true).Render(line)
 		} else if job.Stopped {
 			line = stylePaused.Render(line)
 		}
-		top = append(top, line)
+		top = append(top, prefix+line)
 	}
 	return strings.Join(append(append(top, details...), footer...), "\n")
 }

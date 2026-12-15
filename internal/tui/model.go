@@ -18,6 +18,7 @@ const (
 	ViewHelp
 	ViewEnvironment
 	ViewConflict
+	ViewChanges
 )
 
 type Model struct {
@@ -29,9 +30,12 @@ type Model struct {
 	Width         int
 	Height        int
 
-	form        jobForm
-	environment environmentPanel
-	external    externalState
+	form         jobForm
+	environment  environmentPanel
+	external     externalState
+	changes      []cron.Change
+	reviewOffset int
+	reviewRows   []string
 
 	LogsContent string
 	LogJobID    string
@@ -48,6 +52,7 @@ func NewModel(editor *cron.Editor) *Model {
 	return &Model{
 		editor:        editor,
 		Jobs:          editor.Jobs(),
+		changes:       editor.Changes(),
 		SelectedIndex: 0,
 		ScrollOffset:  0,
 		CurrentView:   ViewList,
@@ -93,6 +98,9 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case tea.WindowSizeMsg:
 		m.Width = msg.Width
 		m.Height = msg.Height
+		if m.CurrentView == ViewChanges {
+			m.layoutReview()
+		}
 		if m.CurrentView == ViewAdd || m.CurrentView == ViewEdit {
 			m.resizeForm()
 		}
@@ -107,6 +115,8 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 func handleKeyPress(m *Model, key string) *Model {
 	switch m.CurrentView {
+	case ViewChanges:
+		m.updateReview(key)
 	case ViewConflict:
 		switch key {
 		case "i":
@@ -141,6 +151,8 @@ func (m *Model) GetSelectedJob() *cron.CronJob {
 
 func (m *Model) ReloadJobs() {
 	m.Jobs = m.editor.Jobs()
+	m.changes = m.editor.Changes()
+	m.reviewRows = nil
 
 	if m.SelectedIndex >= len(m.Jobs) {
 		m.SelectedIndex = len(m.Jobs) - 1

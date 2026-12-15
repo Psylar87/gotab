@@ -18,7 +18,7 @@ func (m *Model) contentAreaSize() (int, int) {
 		limit = 116
 	case ViewAdd, ViewEdit:
 		limit = 44
-	case ViewEnvironment:
+	case ViewEnvironment, ViewChanges:
 		limit = 72
 	case ViewConfirm, ViewHelp, ViewConflict:
 		limit = 56
@@ -46,6 +46,8 @@ func (m *Model) View() string {
 		title, body = "Keyboard Shortcuts", renderHelp(w)
 	case ViewEnvironment:
 		title, body = "Job Environment", m.environment.render(w, h)
+	case ViewChanges:
+		title, body = "Pending Changes", m.renderReview(w, h)
 	default:
 		title, body = "gotab", m.renderList()
 	}

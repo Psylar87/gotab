@@ -8,6 +8,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- Pending job counts and markers on the dashboard, with a scrollable `u`
+  review showing edits and deletions before saving. Reverted edits restore
+  the original crontab text and clear their markers.
 - Background checks for external crontab edits and removal, with persistent
   warnings, confirmed reloads and a second conflict check after backup.
 - Time zone labels and next-run previews using the system clock or scoped

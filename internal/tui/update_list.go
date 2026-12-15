@@ -39,6 +39,10 @@ func handleListKeyDown(m *Model, key string) *Model {
 		openSelectedJobLogs(m)
 	case "e":
 		m.openEnvironment()
+	case "u":
+		m.reviewOffset = 0
+		m.CurrentView = ViewChanges
+		m.layoutReview()
 	case "q", "ctrl+c":
 		prepareQuitConfirm(m)
 	}
@@ -116,6 +120,9 @@ func prepareSaveConfirm(m *Model) {
 	}
 	m.CurrentView = ViewConfirm
 	m.ConfirmMessage = "Save to system crontab?"
+	if len(m.changes) > 0 {
+		m.ConfirmMessage = "Save " + changeCount(len(m.changes)) + " to system crontab?"
+	}
 	m.ConfirmAction = m.syncAction(m.editor.Save)
 }
 

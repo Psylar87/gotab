@@ -1,0 +1,161 @@
+package cron
+
+import (
+	"errors"
+	"fmt"
+	"strings"
+
+	"github.com/google/uuid"
+)
+
+// Editor stages changes in memory. Only Save installs a new crontab.
+type Editor struct {
+	backend Backend
+	backup  func(string) error
+	base    string
+	entries []entry
+}
+
+func Open(backend Backend, backup func(string) error) (*Editor, error) {
+	e := &Editor{backend: backend, backup: backup}
+	if err := e.Reload(); err != nil {
+		return nil, err
+	}
+	return e, nil
+}
+
+func (e *Editor) Reload() error {
+	text, err := e.backend.Read()
+	if err != nil {
+		return fmt.Errorf("read crontab: %w", err)
+	}
+	e.base = text
+	e.entries = parseDocument(text)
+	return nil
+}
+
+func (e *Editor) Jobs() []*CronJob {
+	var jobs []*CronJob
+	for _, line := range e.entries {
+		if line.job != nil {
+			job := *line.job
+			jobs = append(jobs, &job)
+		}
+	}
+	return jobs
+}
+
+func (e *Editor) find(id string) (int, error) {
+	for i, line := range e.entries {
+		if line.job != nil && line.job.ID == id {
+			return i, nil
+		}
+	}
+	return -1, errors.New("job no longer exists")
+}
+
+func (e *Editor) Put(id, name, command, schedule string) error {
+	for _, value := range []string{name, command, schedule} {
+		if strings.ContainsAny(value, "\r\n\x00") {
+			return errors.New("job fields must be single lines")
+		}
+	}
+	name = strings.TrimSpace(name)
+	schedule = strings.TrimSpace(schedule)
+	if name == "" || strings.TrimSpace(command) == "" {
+		return errors.New("name and command are required")
+	}
+	if err := ValidateSchedule(schedule); err != nil {
+		return err
+	}
+	job := NewJob(name, command, schedule)
+	if id == "" {
+		job.ID = uuid.NewString()
+		line := entry{job: job, separator: " ", ending: "\n", managed: true}
+		line.render()
+		e.entries = append(e.entries, line)
+		return nil
+	}
+	i, err := e.find(id)
+	if err != nil {
+		return err
+	}
+	old := e.entries[i].job
+	if old.Name == name && old.Command == command && old.Schedule == schedule {
+		return nil
+	}
+	job.ID, job.Stopped = id, old.Stopped
+	line := &e.entries[i]
+	line.managed = line.managed || old.Name != name || old.Command != command
+	line.job = job
+	line.render()
+	return nil
+}
+
+func (e *Editor) Toggle(id string) error {
+	i, err := e.find(id)
+	if err != nil {
+		return err
+	}
+	job := e.entries[i].job
+	job.Stopped = !job.Stopped
+	e.entries[i].render()
+	return nil
+}
+
+func (e *Editor) Delete(id string) error {
+	i, err := e.find(id)
+	if err != nil {
+		return err
+	}
+	e.entries = append(e.entries[:i], e.entries[i+1:]...)
+	return nil
+}
+
+func (e *Editor) content() string {
+	var b strings.Builder
+	for i, line := range e.entries {
+		if i > 0 && !strings.HasSuffix(e.entries[i-1].raw, "\n") {
+			b.WriteByte('\n')
+		}
+		b.WriteString(line.raw)
+	}
+	return b.String()
+}
+
+func (e *Editor) Dirty() bool { return e.content() != e.base }
+
+func (e *Editor) Backup() error {
+	text, err := e.backend.Read()
+	if err != nil {
+		return fmt.Errorf("read crontab: %w", err)
+	}
+	return e.backup(text)
+}
+
+func (e *Editor) Save() error {
+	text := e.content()
+	if text == e.base {
+		return nil
+	}
+	current, err := e.backend.Read()
+	if err != nil {
+		return fmt.Errorf("check crontab: %w", err)
+	}
+	if current != e.base {
+		return errors.New("crontab changed externally; reload before saving")
+	}
+	if err := e.backup(current); err != nil {
+		return fmt.Errorf("backup failed: %w", err)
+	}
+	if err := e.backend.Install(text); err != nil {
+		return fmt.Errorf("install crontab: %w", err)
+	}
+	e.base = text
+	for i := range e.entries {
+		if job := e.entries[i].job; job != nil && job.Stopped {
+			e.entries[i].managed = true
+		}
+	}
+	return nil
+}

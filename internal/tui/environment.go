@@ -3,16 +3,20 @@ package tui
 import (
 	"fmt"
 	"maps"
+	"path/filepath"
 	"slices"
 	"strings"
 	"unicode"
 
+	"github.com/Psylar87/gotab/internal/cron"
+	"github.com/charmbracelet/lipgloss"
 	"github.com/charmbracelet/x/ansi"
 )
 
 type environmentPanel struct {
 	job    string
 	vars   map[string]string
+	local  cron.LocalEnvironment
 	custom []string
 	offset int
 	reveal bool
@@ -28,7 +32,7 @@ func (m *Model) openEnvironment() {
 		m.ErrMsg = err.Error()
 		return
 	}
-	m.environment = environmentPanel{job: job.Name, vars: vars}
+	m.environment = environmentPanel{job: job.Name, vars: vars, local: cron.InspectLocal(job.Command, vars)}
 	for _, key := range slices.Sorted(maps.Keys(vars)) {
 		if !slices.Contains(standardVariables, key) {
 			m.environment.custom = append(m.environment.custom, key)
@@ -76,56 +80,73 @@ func environmentValue(s string) string {
 	}, s)
 }
 
-func brewHint(dir string) string {
-	switch strings.TrimRight(dir, "/") {
-	case "/opt/homebrew/bin", "/opt/homebrew/sbin":
-		return "  · Homebrew (Apple Silicon)"
-	case "/usr/local/bin", "/usr/local/sbin":
-		return "  · Homebrew prefix (Intel Mac)"
-	case "/home/linuxbrew/.linuxbrew/bin", "/home/linuxbrew/.linuxbrew/sbin":
-		return "  · Homebrew (Linux)"
-	}
-	return ""
-}
-
 var standardVariables = []string{"SHELL", "HOME", "MAILTO", "TZ", "CRON_TZ", "PATH"}
 
 func (p environmentPanel) lines(w int) []string {
-	const indent = 11
+	w = max(w, 24)
+	const indent = 12
 	var lines []string
-	add := func(label, value string) {
-		for _, part := range strings.Split(ansi.Wrap(value, max(1, w-indent), ""), "\n") {
-			lines = append(lines, StyleHelp.Render(fitToWidth(label, indent))+part)
-			label = ""
+	rule := styleBorder.Render(strings.Repeat("─", w))
+	section := func(title string) {
+		lines = append(lines, rule, StyleInfo.Render(title), "")
+	}
+	note := func(value string, style lipgloss.Style) {
+		for _, part := range strings.Split(ansi.Wrap(value, w, ""), "\n") {
+			lines = append(lines, style.Render(part))
 		}
 	}
-	lines = append(lines, StyleInfo.Render(truncateToWidth("Crontab declarations", w)), "")
+	declared := StyleSuccess.Render("Declared")
+	detected := StyleInfo.Render("Detected")
+	inferred := stylePaused.Render("Default*")
+	add := func(label, value, source string) {
+		width := w - indent
+		if w >= 42 && source != "" {
+			width -= 10
+		}
+		for _, part := range strings.Split(ansi.Wrap(value, width, ""), "\n") {
+			line := StyleHelp.Render(fitToWidth(label, indent)) + part
+			if source != "" && w >= 42 {
+				line += strings.Repeat(" ", max(0, w-lipgloss.Width(line)-lipgloss.Width(source))) + source
+				source = ""
+			}
+			lines = append(lines, line)
+			label = ""
+		}
+		if source != "" {
+			lines = append(lines, strings.Repeat(" ", indent)+source)
+		}
+	}
+	section("Environment variables")
+	hasDefaults := false
 	for _, key := range standardVariables {
 		value, set := p.vars[key]
 		if !set {
-			if key != "TZ" && key != "CRON_TZ" {
-				add(key, "Not declared")
+			if key == "HOME" && p.local.Home != "" {
+				add(key, environmentValue(p.local.Home), detected)
+				continue
+			}
+			defaults := map[string]string{"SHELL": "/bin/sh", "HOME": "User home", "MAILTO": "Current user", "PATH": "System default"}
+			if fallback, ok := defaults[key]; ok {
+				add(key, fallback, inferred)
+				hasDefaults = true
 			}
 			continue
 		}
 		switch {
 		case key == "MAILTO" && value == "":
-			add(key, "Disabled (empty)")
+			add(key, "Disabled (empty)", declared)
 		case key == "PATH":
-			label := key
+			label, source := key, declared
 			for _, dir := range strings.Split(value, ":") {
-				add(label, environmentValue(dir)+brewHint(dir))
-				label = ""
+				add(label, environmentValue(dir), source)
+				label, source = "", ""
 			}
 		default:
-			add(key, environmentValue(value))
+			add(key, environmentValue(value), declared)
 		}
 	}
-	if _, set := p.vars["PATH"]; !set {
-		lines = append(lines, strings.Split(ansi.Wrap("Cron may omit Homebrew paths. Use an absolute executable path or set PATH in crontab.", w, ""), "\n")...)
-	}
 	if len(p.custom) > 0 {
-		lines = append(lines, "", StyleInfo.Render("Other variables"))
+		section("Other declarations")
 	}
 	for _, key := range p.custom {
 		value := "(hidden)"
@@ -134,11 +155,27 @@ func (p environmentPanel) lines(w int) []string {
 		}
 		lines = append(lines, strings.Split(ansi.Wrap(key+" = "+value, w, ""), "\n")...)
 	}
-	lines = append(lines, "")
-	note := "Manual runs use sh and gotab’s environment, not these declarations."
-	for _, line := range strings.Split(ansi.Wrap(note, w, ""), "\n") {
-		lines = append(lines, StyleHelp.Render(line))
+	if prefix := p.local.BrewPrefix; prefix != "" {
+		section("Homebrew")
+		add("Prefix", environmentValue(prefix), detected)
+		add("Bin", environmentValue(filepath.Join(prefix, "bin")), "")
+		status := "Not explicitly configured"
+		if _, ok := p.vars["PATH"]; ok {
+			status = "Does not list Homebrew bin"
+			if p.local.BrewInPath {
+				status = "Includes Homebrew bin"
+			}
+		}
+		add("Cron PATH", status, "")
+		if tool := p.local.MissingTool; tool != "" {
+			note(fmt.Sprintf("%s may be missing from cron's PATH. Try %s.", environmentValue(filepath.Base(tool)), environmentValue(tool)), stylePaused)
+		}
 	}
+	lines = append(lines, rule)
+	if hasDefaults {
+		note("* Expected defaults vary by cron implementation.", StyleHelp)
+	}
+	note("Manual runs use sh and gotab's environment.", StyleHelp)
 	return lines
 }
 
@@ -157,12 +194,19 @@ func (p environmentPanel) render(w, h int) string {
 	if p.reveal {
 		action = "Hide"
 	}
-	help := "↑↓ Scroll   v " + action + " custom values   Esc Back"
-	if w < 44 {
-		help = "↑↓  v " + action + "  Esc Back"
+	help := "Esc Back"
+	if len(p.custom) > 0 {
+		if w >= 44 {
+			action += " custom values"
+		}
+		help = "v " + action + "  " + help
 	}
-	if len(p.custom) == 0 {
-		help = "↑↓ Scroll   Esc Back"
+	if len(all) > page {
+		if w >= lipgloss.Width(help)+12 {
+			help = "↑↓ Scroll   " + help
+		} else {
+			help = "↑↓  " + help
+		}
 	}
 	return strings.Join(append(lines, "", StyleHelp.Render(help)), "\n")
 }

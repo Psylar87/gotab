@@ -70,9 +70,18 @@ MAILTO=""
 ```
 
 Both jobs share the same search path, but only `cleanup` has mail disabled.
-The panel marks common Homebrew directories and shows undeclared settings
-as such rather than guessing the cron daemon's defaults. `TZ` and `CRON_TZ`
-are shown as declarations; previews still use local time.
+**Declared** values come from the crontab. **Default\*** values are common
+cron defaults that may vary by system. **Detected** identifies local information
+such as gotab's home directory or a verified Homebrew installation. Neither
+defaults nor local observations are measurements of a running cron job.
+`TZ` and `CRON_TZ` are shown as declarations; previews still use local time.
+
+gotab checks `HOMEBREW_PREFIX`, the `brew` launcher on your terminal's PATH,
+and standard macOS and Linux prefixes. It checks for the launcher and library
+without running `brew`. For a bare command such as `ffmpeg`, gotab suggests
+an absolute path if the tool exists under Homebrew but isn't found in the
+declared search path (or `/usr/bin:/bin` when undeclared). This check covers
+the first command only, not shell expansions or commands inside scripts.
 
 Use `↑`/`↓` or Page Up/Down to scroll, `v` to reveal or hide custom values,
 and `Esc` to return. Custom values are hidden each time you open the panel.

@@ -48,12 +48,36 @@ changes the installed crontab, gotab refuses to save over it.
 | `d` | Delete selected job |
 | `Space` | Toggle pause/resume |
 | `r` | Run job now |
+| `e` | Inspect the selected job's crontab environment |
 | `i` | Reload from system crontab |
 | `s` | Save to system crontab |
 | `b` | Back up the installed crontab |
 | `l` | View manual run logs |
 | `?` | Show keyboard shortcuts |
 | `q` / `Ctrl+C` | Quit |
+
+### Job environment
+
+Press `e` to see the declarations above the selected job. For each variable,
+the last assignment before that job wins. For example:
+
+```cron
+PATH=/opt/homebrew/bin:/usr/bin:/bin
+MAILTO=ops@example.org
+0 2 * * * backup
+MAILTO=""
+0 3 * * * cleanup
+```
+
+Both jobs share the same search path, but only `cleanup` has mail disabled.
+The panel marks common Homebrew directories and shows undeclared settings
+as such rather than guessing the cron daemon's defaults. `TZ` and `CRON_TZ`
+are shown as declarations; previews still use local time.
+
+Use `↑`/`↓` or Page Up/Down to scroll, `v` to reveal or hide custom values,
+and `Esc` to return. Custom values are hidden each time you open the panel.
+The panel is read-only. Manual runs (`r`) use `sh` and the environment
+inherited by gotab, so their executable search path may differ from cron's.
 
 ### Schedule builder
 

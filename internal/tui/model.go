@@ -16,6 +16,7 @@ const (
 	ViewLogs
 	ViewConfirm
 	ViewHelp
+	ViewEnvironment
 )
 
 type Model struct {
@@ -27,7 +28,8 @@ type Model struct {
 	Width         int
 	Height        int
 
-	form jobForm
+	form        jobForm
+	environment environmentPanel
 
 	LogsContent string
 	LogJobID    string
@@ -100,6 +102,8 @@ func handleKeyPress(m *Model, key string) *Model {
 	switch m.CurrentView {
 	case ViewConfirm:
 		m = handleConfirmKeyDown(m, key)
+	case ViewEnvironment:
+		m.updateEnvironment(key)
 	case ViewLogs, ViewHelp:
 		if isEscKey(key) || key == "?" {
 			m.CurrentView = ViewList

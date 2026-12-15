@@ -37,6 +37,8 @@ func handleListKeyDown(m *Model, key string) *Model {
 		prepareBackupConfirm(m)
 	case "l":
 		openSelectedJobLogs(m)
+	case "e":
+		m.openEnvironment()
 	case "q", "ctrl+c":
 		prepareQuitConfirm(m)
 	}

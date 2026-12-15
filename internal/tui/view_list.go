@@ -11,7 +11,7 @@ import (
 var appKeys = []string{"s Save", "i Reload", "b Backup", "l Logs", "? Help", "q Quit"}
 
 func jobKeys(action string) []string {
-	return []string{"n New", "Enter Edit", "d Delete", "Space " + action, "r Run"}
+	return []string{"n New", "Enter Edit", "d Delete", "Space " + action, "r Run", "e Environment"}
 }
 
 func shortcutRows(w, h int, selected *cron.CronJob) []string {

@@ -8,6 +8,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- A read-only job environment view (`e`) with scoped crontab declarations,
+  Homebrew path hints, and hidden-by-default custom values.
 - Interactive schedule presets, live previews, and a custom expression editor.
 - Native crontab snapshots before installing changes and on manual request.
 - A responsive dashboard with job details, status indicators, and shortcut help.

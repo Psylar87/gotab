@@ -157,10 +157,8 @@ Default data directory: `~/.gotab/`
 | `GOTAB_HOME` | Data directory for backups and logs | `~/.gotab/` |
 | `GOTAB_CRON_TZ` | Honor `CRON_TZ` in previews (`1` or `0`) | Platform-dependent |
 
-The legacy `GOTAB_DB_PATH` setting still works when `GOTAB_HOME` is unset.
-
-Earlier builds stored jobs in `gotab.db`. This version leaves that file
-untouched. Jobs saved only in SQLite do not appear in the native crontab.
+Set `GOTAB_HOME` to change where gotab writes backups and manual run logs.
+This setting does not change which crontab gotab edits.
 
 ## Features
 

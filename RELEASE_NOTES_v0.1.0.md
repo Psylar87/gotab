@@ -11,15 +11,15 @@
 - Race detector enabled in tests
 
 ## Lint/Staticcheck Cleanup
-- Fixed 39 errcheck findings (deferred closes, os.Remove, database operations)
+- Fixed 39 errcheck findings, including deferred closes and os.Remove
 - Fixed SA1019: upgraded tea.Program.Start → Program.Run
 - Fixed S1039: removed unnecessary fmt.Sprintf
 - Fixed QF1012: replaced WriteString(fmt.Sprintf) with fmt.Fprintf
-- Added safe helper patterns: safeClose, safeRemove, safeCloseRows
+- Added safe helper patterns for closing and removing files
 
 ## Safety Improvements
 - Proper error propagation throughout codebase
-- Safe defer-close patterns for files and database rows
+- Safe defer-close patterns for files
 - os.Remove now checks os.IsNotExist to avoid masking errors
 - Test files now use testify/require for proper error assertions
 
@@ -29,7 +29,6 @@
 - No backup/restore features
 
 ## What's Next (Phase 1 Core)
-- Implement SQLite persistence layer
 - Add crontab import from system
 - Add crontab export to system
 - Job CRUD operations (Create, Read, Update, Delete)

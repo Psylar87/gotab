@@ -18,7 +18,7 @@ func init() {
 		home = os.TempDir()
 	}
 
-	DataPath = cmp.Or(os.Getenv("GOTAB_HOME"), os.Getenv("GOTAB_DB_PATH"), filepath.Join(home, ".gotab"))
+	DataPath = cmp.Or(os.Getenv("GOTAB_HOME"), filepath.Join(home, ".gotab"))
 	BackupPath = filepath.Join(DataPath, "backups")
 	LogPath = filepath.Join(DataPath, "logs")
 }

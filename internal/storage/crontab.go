@@ -9,7 +9,7 @@ import (
 	"github.com/google/uuid"
 )
 
-// BackupCrontab snapshots the installed text, independent of the legacy jobs DB.
+// BackupCrontab saves the installed crontab as a plain-text snapshot.
 func BackupCrontab(text string) error {
 	name := time.Now().UTC().Format("20060102T150405Z") + "-" + uuid.NewString() + ".crontab"
 	return os.WriteFile(filepath.Join(config.BackupPath, name), []byte(text), 0600)

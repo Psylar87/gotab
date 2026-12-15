@@ -29,10 +29,10 @@ Please include the following information:
 
 When using gotab, keep in mind:
 
-1. **Cron job commands**: Only run trusted commands. gotab executes whatever cron jobs you configure.
+1. **Cron job commands**: Only run trusted commands. System cron runs scheduled jobs; gotab can run a selected command on demand.
 2. **System crontab**: Saving to the system crontab requires appropriate permissions.
-3. **Database**: The database file contains your job configurations. Protect it accordingly.
-4. **Logs**: Job output logs may contain sensitive information. Handle with care.
+3. **Backups**: Plain-text snapshots include commands and environment variables. Keep the backup directory private.
+4. **Logs**: Manual run logs may contain sensitive output. Review them before sharing.
 
 ## Response Timeline
 

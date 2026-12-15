@@ -1,0 +1,18 @@
+# User configuration
+SHELL=/bin/zsh
+PATH=/opt/homebrew/bin:/usr/bin:/bin
+MAILTO="ops team@example.test"
+
+# Weekly report
+  0 9 * * 7    python3 "/opt/team scripts/report.py" && echo 'two  spaces'
+# 0 4 * * * /bin/disabled
+@reboot /opt/startup.sh
+15,45 9-17/2 * JAN,MAR MON-FRI date +\%F > /tmp/date
+@unknown keep this exactly
+0 1 * * * mail user%first line%second line
+0 1 * * * mail user%first line%second line
+
+# gotab: not-a-uuid Ignore
+# gotab-paused: @daily /bin/manually-disabled
+# gotab: 550e8400-e29b-41d4-a716-446655440000 Cleanup
+# gotab-paused: @weekly /usr/local/bin/cleanup

@@ -51,24 +51,17 @@ func (l *JobLogger) Run() (string, error) {
 	endTime := time.Now()
 
 	duration := endTime.Sub(startTime)
-	l.writeHeader(stderrFile, startTime, duration, err)
-
-	return l.LogPath(), nil
+	if _, writeErr := fmt.Fprintf(stderrFile, "\n=== Job Execution ===\nTime: %s\nDuration: %v\nError: %v\n",
+		startTime.Format(time.RFC3339), duration, err); writeErr != nil {
+		return l.LogPath(), fmt.Errorf("write run details: %w", writeErr)
+	}
+	return l.LogPath(), err
 }
 
 func (l *JobLogger) createLogFile(suffix string) (*os.File, error) {
 	filename := fmt.Sprintf("%s.%s.log", l.JobID, suffix)
 	path := filepath.Join(config.LogPath, filename)
-	return os.Create(path)
-}
-
-func (l *JobLogger) writeHeader(f *os.File, startTime time.Time, duration time.Duration, err error) {
-	header := fmt.Sprintf("=== Job Execution ===\nTime: %s\nDuration: %v\nError: %v\n=== Output ===\n\n",
-		startTime.Format(time.RFC3339), duration, err)
-
-	if _, err := f.WriteAt([]byte(header), 0); err != nil {
-		log.Printf("Failed to write log header: %v", err)
-	}
+	return os.OpenFile(path, os.O_CREATE|os.O_TRUNC|os.O_WRONLY, 0600)
 }
 
 func (l *JobLogger) LogPath() string {
@@ -83,10 +76,14 @@ func ReadLog(jobID string) (string, error) {
 
 	if data, err := os.ReadFile(stdoutPath); err == nil {
 		content += "=== STDOUT ===\n" + string(data) + "\n"
+	} else if !os.IsNotExist(err) {
+		return "", err
 	}
 
 	if data, err := os.ReadFile(stderrPath); err == nil {
 		content += "=== STDERR ===\n" + string(data)
+	} else if !os.IsNotExist(err) {
+		return "", err
 	}
 
 	if content == "" {

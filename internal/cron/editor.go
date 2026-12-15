@@ -12,11 +12,13 @@ var ErrExternalChange = errors.New("crontab changed externally; reload before sa
 
 // Editor stages changes in memory. Only Save installs a new crontab.
 type Editor struct {
-	backend Backend
-	backup  func(string) error
-	base    string
-	entries []entry
-	zones   zonePolicy
+	backend  Backend
+	backup   func(string) error
+	base     string
+	original map[string]entry
+	order    []string
+	entries  []entry
+	zones    zonePolicy
 }
 
 func Open(backend Backend, backup func(string) error) (*Editor, error) {
@@ -32,8 +34,8 @@ func (e *Editor) Reload() error {
 	if err != nil {
 		return fmt.Errorf("read crontab: %w", err)
 	}
-	e.base = text
 	e.entries = parseDocument(text)
+	e.checkpoint(text)
 	return nil
 }
 
@@ -92,10 +94,7 @@ func (e *Editor) Put(id, name, command, schedule string) error {
 		return nil
 	}
 	job.ID, job.Stopped = id, old.Stopped
-	line := &e.entries[i]
-	line.managed = line.managed || old.Name != name || old.Command != command
-	line.job = job
-	line.render()
+	e.replace(i, job)
 	return nil
 }
 
@@ -104,9 +103,9 @@ func (e *Editor) Toggle(id string) error {
 	if err != nil {
 		return err
 	}
-	job := e.entries[i].job
+	job := *e.entries[i].job
 	job.Stopped = !job.Stopped
-	e.entries[i].render()
+	e.replace(i, &job)
 	return nil
 }
 
@@ -173,11 +172,6 @@ func (e *Editor) Save() error {
 	if err := e.backend.Install(text); err != nil {
 		return fmt.Errorf("install crontab: %w", err)
 	}
-	e.base = text
-	for i := range e.entries {
-		if job := e.entries[i].job; job != nil && job.Stopped {
-			e.entries[i].managed = true
-		}
-	}
+	e.checkpoint(text)
 	return nil
 }

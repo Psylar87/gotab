@@ -99,13 +99,73 @@ func TestScriptLabels(t *testing.T) {
 }
 
 func FuzzDocumentRoundTrip(f *testing.F) {
+	mixed, err := os.ReadFile("testdata/mixed.crontab")
+	require.NoError(f, err)
+	f.Add(string(mixed))
 	for _, s := range []string{"", "@daily echo hi", "# disabled\r\n", "0\t0 * * 7\tprintf '\\%s'  \r\n", "*/0 * * * * bad\n", "@reboot x\n# end"} {
 		f.Add(s)
 	}
 	f.Fuzz(func(t *testing.T, text string) {
-		e := Editor{entries: parseDocument(text)}
-		if e.content() != text {
-			t.Fatal("round trip changed document")
+		table := &fakeBackend{text: text}
+		e, err := Open(table, table.backup)
+		require.NoError(t, err)
+		require.False(t, e.Dirty())
+		if jobs := e.Jobs(); len(jobs) > 0 {
+			id := jobs[len(jobs)-1].ID
+			require.NoError(t, e.Toggle(id))
+			require.Len(t, e.Changes(), 1)
+			require.NoError(t, e.Toggle(id))
+		}
+		require.NoError(t, e.Put("", "temporary", "true", "@daily"))
+		jobs := e.Jobs()
+		require.NoError(t, e.Delete(jobs[len(jobs)-1].ID))
+		require.Empty(t, e.Changes())
+		require.Equal(t, text, e.content())
+		require.NoError(t, e.Save())
+		require.Zero(t, table.installs)
+	})
+}
+
+const mixedBlock = "# nightly\r\nMAILTO=\"\"\n# @daily disabled\n@unknown opaque\n  0\t2 * * *  echo 同期  \r\n@daily duplicate\n"
+
+func TestLargeDocumentSingleEdit(t *testing.T) {
+	half := strings.Repeat(mixedBlock, 500)
+	original := half + mixedBlock + half + "# no final newline"
+	table := &fakeBackend{text: original}
+	e, err := Open(table, table.backup)
+	require.NoError(t, err)
+	jobs := e.Jobs()
+	require.Len(t, jobs, 2002)
+	target := jobs[1000]
+	require.NoError(t, e.Put(target.ID, target.Name, target.Command, "@weekly"))
+	require.Len(t, e.Changes(), 1)
+	require.NoError(t, e.Save())
+	require.Equal(t, []string{original}, table.backups)
+	require.Equal(t, half+strings.Replace(mixedBlock, "0\t2 * * *", "@weekly", 1)+half+"# no final newline", table.text)
+	require.NoError(t, e.Reload())
+	require.Equal(t, target.ID, e.Jobs()[1000].ID)
+	require.Empty(t, e.Changes())
+}
+
+func BenchmarkLargeDocument(b *testing.B) {
+	table := &fakeBackend{text: strings.Repeat(mixedBlock, 1000)}
+	b.Run("Open", func(b *testing.B) {
+		b.ReportAllocs()
+		for b.Loop() {
+			if _, err := Open(table, table.backup); err != nil {
+				b.Fatal(err)
+			}
+		}
+	})
+	e, err := Open(table, table.backup)
+	require.NoError(b, err)
+	require.NoError(b, e.Toggle(e.Jobs()[1000].ID))
+	b.Run("Changes", func(b *testing.B) {
+		b.ReportAllocs()
+		for b.Loop() {
+			if len(e.Changes()) != 1 {
+				b.Fatal("expected one pending job")
+			}
 		}
 	})
 }

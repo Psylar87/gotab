@@ -77,3 +77,27 @@ func TestDeleteLastJobAndRetrySave(t *testing.T) {
 	require.Equal(t, "# keep\n", table.text)
 	require.NotContains(t, m.View(), "Unsaved changes")
 }
+
+func TestUnicodeDashboardResizePreservesSelection(t *testing.T) {
+	table := &testTable{text: strings.Repeat("@daily echo repeated\n", 50)}
+	editor, err := cron.Open(table, func(string) error { return nil })
+	require.NoError(t, err)
+	require.NoError(t, editor.Put("", "同步 e\u0301", "echo 終了", "@weekly"))
+	m := NewModel(editor)
+	m.SelectedIndex = len(m.Jobs) - 1
+	id := m.GetSelectedJob().ID
+	for _, size := range [][2]int{{100, 30}, {40, 15}, {20, 7}, {80, 24}} {
+		m.Update(tea.WindowSizeMsg{Width: size[0], Height: size[1]})
+		view := ansi.Strip(m.View())
+		if size[0] < 30 {
+			require.Contains(t, view, "Enlarge terminal")
+			continue
+		}
+		require.Equal(t, size[1], lipgloss.Height(view))
+		for _, line := range strings.Split(view, "\n") {
+			require.Equal(t, size[0], lipgloss.Width(line), line)
+		}
+		require.Contains(t, view, "▸ + 同步 e\u0301")
+		require.Equal(t, id, m.GetSelectedJob().ID)
+	}
+}

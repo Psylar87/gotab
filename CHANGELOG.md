@@ -8,7 +8,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
-- Initial release
+- Interactive schedule presets, live previews, and a custom expression editor.
+- Native crontab snapshots before installing changes and on manual request.
+- A responsive dashboard with job details, status indicators, and shortcut help.
+
+### Changed
+- Load jobs directly from the user's crontab. Edits stay in memory until
+  explicitly saved; `i` now reloads the installed crontab.
+- Store job names and paused state in comments compatible with `crontab -e`.
+- Use `GOTAB_HOME` for backups and logs, falling back to `GOTAB_DB_PATH`.
+
+### Fixed
+- Preserve comments, environment declarations, whitespace and unrecognized
+  lines when editing jobs. Refuse to overwrite detected external changes.
+- Preserve stderr and report failed manual runs.
+
+### Removed
+- SQLite job storage. Existing database files are left untouched; jobs that
+  were only in SQLite are not automatically migrated.
 
 ## [1.0.0] - 03-04-2026
 

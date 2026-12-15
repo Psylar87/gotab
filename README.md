@@ -7,15 +7,15 @@
 
 gotab provides a friendly terminal interface for managing your crontab. It offers a safer alternative to editing the plain text crontab file directly, with features like:
 - Visual job management (add, edit, delete, pause, resume)
-- Import from existing crontab
-- Safe write with automatic backup and rollback
-- Job execution logging
-- Cron schedule validation with human-readable previews
+- Load the current user's crontab automatically
+- Back up the installed crontab before saving changes
+- View logs from manual runs
+- Validate schedules and preview the next run
 
 ## Installation
 
 ```bash
-go install github.com/Psylar87/gotab@latest
+go install github.com/Psylar87/gotab/cmd/gotab@latest
 ```
 
 Or clone and build:
@@ -31,6 +31,13 @@ go build -o gotab ./cmd/gotab
 gotab
 ```
 
+gotab edits the current user's native crontab. It requires the `crontab`
+command on your `PATH`. System cron runs the jobs even after you close gotab.
+
+Edits, including pause and resume, stay in memory until you press `s` and
+confirm. Reloading or quitting discards unsaved changes. If another tool
+changes the installed crontab, gotab refuses to save over it.
+
 ### Keyboard Shortcuts
 
 | Key | Action |
@@ -41,11 +48,23 @@ gotab
 | `d` | Delete selected job |
 | `Space` | Toggle pause/resume |
 | `r` | Run job now |
-| `i` | Import from system crontab |
+| `i` | Reload from system crontab |
 | `s` | Save to system crontab |
-| `b` | Backup current jobs |
-| `l` | View job logs |
+| `b` | Back up the installed crontab |
+| `l` | View manual run logs |
+| `?` | Show keyboard shortcuts |
 | `q` / `Ctrl+C` | Quit |
+
+### Schedule builder
+
+Press `n` to create a job or `Enter` to edit one. Use `Tab` and `Shift+Tab`
+to move between fields. On **Schedule**, use the arrow keys to choose Daily,
+Hourly, Weekly, Monthly, or Custom. Adjust the day, hour, and minute with the
+arrows or type numbers. Choose Custom to enter a cron expression directly.
+The expression and preview update as you edit.
+
+`Enter` stages the job and `Esc` cancels the edit. Press `s` in the dashboard
+to install staged changes.
 
 ## Configuration
 
@@ -53,15 +72,19 @@ Default data directory: `~/.gotab/`
 
 | File | Description |
 |------|-------------|
-| `gotab.db` | SQLite database containing jobs |
-| `backups/` | Backup files |
+| `backups/` | Plain-text snapshots of the installed crontab (`*.crontab`) |
 | `logs/` | Job execution logs |
 
 ### Environment Variables
 
 | Variable | Description | Default |
 |----------|-------------|---------|
-| `GOTAB_DB_PATH` | Database directory | `~/.gotab/` |
+| `GOTAB_HOME` | Data directory for backups and logs | `~/.gotab/` |
+
+The legacy `GOTAB_DB_PATH` setting still works when `GOTAB_HOME` is unset.
+
+Earlier builds stored jobs in `gotab.db`. This version leaves that file
+untouched. Jobs saved only in SQLite do not appear in the native crontab.
 
 ## Features
 
@@ -74,14 +97,36 @@ Default data directory: `~/.gotab/`
 
 ### Cron Support
 - Standard cron syntax (minute, hour, day, month, weekday)
-- Special schedules: `@yearly`, `@monthly`, `@weekly`, `@daily`, `@hourly`, `@reboot`
-- Human-readable schedule preview
+- Lists, stepped ranges, three-letter month and weekday names, and Sunday as `0` or `7`
+- Special schedules: `@yearly`, `@annually`, `@monthly`, `@weekly`, `@daily`, `@midnight`, `@hourly`, `@reboot`
+- Next-run preview for time-based schedules
 - Schedule validation
 
+gotab edits per-user crontabs. The local `crontab` command decides which
+extensions it accepts. Lines gotab cannot parse stay in place but aren't shown
+as editable jobs. Previews use local time.
+
+### Job names and pauses
+
+For existing entries, gotab displays the executable filename or the script
+filename for common interpreters. Changing only the schedule of a native job
+doesn't add a comment. Creating, renaming, changing the command, or pausing a
+job stores its ID and name in an ordinary comment immediately above the job:
+
+```cron
+# gotab: 550e8400-e29b-41d4-a716-446655440000 Database backup
+0 2 * * * /opt/backup.sh
+```
+
+Pausing prefixes the job line with `# gotab-paused: `, so cron skips it.
+gotab only offers to resume such a line if it immediately follows a valid
+`# gotab: <UUID> <name>` header. Other commented-out jobs stay untouched.
+When editing with `crontab -e`, move the header together with its job.
+
 ### Safety Features
-- Import from existing system crontab
+- Preserve comments, environment variables, and unrecognized lines in place
 - Automatic backup before saving
-- Rollback on failure
+- Keep pending edits if installation fails
 
 ## Contributing
 

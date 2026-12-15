@@ -1,12 +1,13 @@
 package config
 
 import (
+	"cmp"
 	"os"
 	"path/filepath"
 )
 
 var (
-	DBPath     string
+	DataPath   string
 	BackupPath string
 	LogPath    string
 )
@@ -17,27 +18,17 @@ func init() {
 		home = os.TempDir()
 	}
 
-	defaultDBPath := filepath.Join(home, ".gotab")
-
-	DBPath = os.Getenv("GOTAB_DB_PATH")
-	if DBPath == "" {
-		DBPath = defaultDBPath
-	}
-
-	BackupPath = filepath.Join(DBPath, "backups")
-	LogPath = filepath.Join(DBPath, "logs")
+	DataPath = cmp.Or(os.Getenv("GOTAB_HOME"), os.Getenv("GOTAB_DB_PATH"), filepath.Join(home, ".gotab"))
+	BackupPath = filepath.Join(DataPath, "backups")
+	LogPath = filepath.Join(DataPath, "logs")
 }
 
 func EnsureDirs() error {
-	dirs := []string{DBPath, BackupPath, LogPath}
+	dirs := []string{DataPath, BackupPath, LogPath}
 	for _, dir := range dirs {
-		if err := os.MkdirAll(dir, 0755); err != nil {
+		if err := os.MkdirAll(dir, 0700); err != nil {
 			return err
 		}
 	}
 	return nil
-}
-
-func DBPathname() string {
-	return filepath.Join(DBPath, "gotab.db")
 }

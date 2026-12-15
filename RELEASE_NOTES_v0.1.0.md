@@ -1,7 +1,7 @@
-# Release v0.1.0 - Phase 1 Foundation + CI/Lint Baseline
+# v0.1.0 development milestone — Initial foundation
 
 ## Highlights
-- Initial release establishing project foundation
+- Initial development snapshot
 - Complete CI/CD pipeline with golangci-lint v2.10.1
 - TUI for cron job management via Bubble Tea
 
@@ -23,13 +23,6 @@
 - os.Remove now checks os.IsNotExist to avoid masking errors
 - Test files now use testify/require for proper error assertions
 
-## Known Limitations
-- No persistence layer (in-memory only in this release)
-- No crontab import/export functionality
-- No backup/restore features
-
-## What's Next (Phase 1 Core)
-- Add crontab import from system
-- Add crontab export to system
-- Job CRUD operations (Create, Read, Update, Delete)
-- Basic job scheduling execution
+## Scope
+These notes cover the initial UI and CI work. See the [changelog](CHANGELOG.md)
+for the full development milestone.

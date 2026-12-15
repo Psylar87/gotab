@@ -2,11 +2,8 @@
 
 ## Supported Versions
 
-The following versions of gotab are currently supported with security updates:
-
-| Version | Supported          |
-| ------- | ------------------ |
-| 0.1.x   | :white_check_mark: |
+Before the first public release, security fixes land on `main`.
+Include the output of `gotab --version` in your report when available.
 
 ## Reporting a Vulnerability
 

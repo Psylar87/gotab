@@ -34,7 +34,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   lines when editing jobs. Refuse to overwrite detected external changes.
 - Preserve stderr and report failed manual runs.
 
-## [1.0.0] - 03-04-2026
+## 0.1.0 — Development milestone
 
 ### Added
 - Job list view displaying all cron jobs

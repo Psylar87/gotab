@@ -8,104 +8,109 @@ import (
 	"github.com/charmbracelet/lipgloss"
 )
 
-func (m *Model) renderList() string {
-	var b strings.Builder
-	var table strings.Builder
+var appKeys = []string{"s Save", "i Reload", "b Backup", "l Logs", "? Help", "q Quit"}
 
-	helpText := "↑/↓ Navigate | n New | Enter Edit | Space Pause/Resume | d Delete | r Run | i Import | s Save | b Backup | l Logs | q Quit"
-	contentWidth := lipgloss.Width(helpText)
-	if contentWidth < tableRowWidth {
-		contentWidth = tableRowWidth
-	}
-
-	b.WriteString(StyleTitle.Render("gotab") + "\n")
-	b.WriteString(StyleSubtitle.Render("Manage your cron jobs") + "\n\n")
-
-	if len(m.Jobs) == 0 {
-		b.WriteString(StyleInfo.Render("No jobs yet. Press 'n' to add one, or 'i' to import from crontab.") + "\n")
-		return b.String()
-	}
-
-	headerFG := lipgloss.Color(mochaSubtext1)
-	headerBG := lipgloss.Color(mochaBase)
-	indicatorCell := lipgloss.NewStyle().Foreground(headerFG).Background(headerBG).Render(" ")
-	sep := lipgloss.NewStyle().Background(headerBG).Render(" ")
-	statusCell := lipgloss.NewStyle().Foreground(headerFG).Background(headerBG).Render(fmt.Sprintf("%-*s", statusColWidth, "STATUS"))
-	nameCell := lipgloss.NewStyle().Foreground(headerFG).Background(headerBG).Render(fmt.Sprintf("%-*s", nameColWidth, "NAME"))
-	scheduleCell := lipgloss.NewStyle().Foreground(headerFG).Background(headerBG).Render(fmt.Sprintf("%-*s", scheduleColWidth, "SCHEDULE"))
-	nextRunCell := lipgloss.NewStyle().Foreground(headerFG).Background(headerBG).Render(fmt.Sprintf("%-*s", nextRunColWidth, "NEXT RUN"))
-	header := indicatorCell + sep + statusCell + sep + nameCell + sep + scheduleCell + sep + nextRunCell
-
-	table.WriteString(header + "\n")
-
-	for i, job := range m.Jobs {
-		m.renderJobLine(&table, job, i == m.SelectedIndex)
-	}
-
-	centeredTable := lipgloss.PlaceHorizontal(
-		contentWidth,
-		lipgloss.Center,
-		table.String(),
-		lipgloss.WithWhitespaceChars(" "),
-		lipgloss.WithWhitespaceForeground(lipgloss.Color(mochaBase)),
-		lipgloss.WithWhitespaceBackground(lipgloss.Color(mochaBase)),
-	)
-	b.WriteString(centeredTable)
-
-	if m.ErrMsg != "" {
-		b.WriteString("\n" + StyleError.Render("Error: "+m.ErrMsg))
-		m.ErrMsg = ""
-	}
-	if m.InfoMsg != "" {
-		b.WriteString("\n" + StyleSuccess.Render(m.InfoMsg))
-		m.InfoMsg = ""
-	}
-
-	b.WriteString("\n\n")
-	b.WriteString(StyleHelp.Render(helpText))
-
-	return b.String()
+func jobKeys(action string) []string {
+	return []string{"n New", "Enter Edit", "d Delete", "Space " + action, "r Run"}
 }
 
-func (m *Model) renderJobLine(b *strings.Builder, job *cron.CronJob, selected bool) {
-	statusRaw := "ACTIVE "
-	if job.Stopped {
-		statusRaw = "PAUSED "
+func shortcutRows(w, h int, selected *cron.CronJob) []string {
+	action := "Pause"
+	if selected != nil && selected.Stopped {
+		action = "Resume"
 	}
-
-	name := fmt.Sprintf("%-*s", nameColWidth, job.Name)
-	schedule := fmt.Sprintf("%-*s", scheduleColWidth, job.Schedule)
-
-	nextRun, err := cron.NextRun(job.Schedule)
-	nextRunStr := fmt.Sprintf("%-*s", nextRunColWidth, "N/A")
-	if err == nil {
-		nextRunStr = fmt.Sprintf("%-*s", nextRunColWidth, nextRun.Format("Mon Jan 2 15:04"))
+	groups := [][]string{jobKeys(action), appKeys}
+	if selected == nil {
+		groups = [][]string{{"n New", "s Save", "i Reload", "b Backup", "? Help", "q Quit"}}
 	}
-
-	rowBG := lipgloss.Color(mochaBase)
-	rowFG := lipgloss.Color(mochaText)
-	indicator := " "
-	if selected {
-		rowBG = lipgloss.Color(mochaSurface2)
-		indicator = "▌"
+	var lines []string
+	for _, group := range groups {
+		var items []string
+		for _, item := range group {
+			key, label, _ := strings.Cut(item, " ")
+			items = append(items, styleKey.Render(key)+" "+StyleHelp.Render(label))
+		}
+		lines = append(lines, wrapSegments(items, "   ", w)...)
 	}
-
-	indicatorCell := lipgloss.NewStyle().Foreground(lipgloss.Color(mochaSapphire)).Background(rowBG).Render(indicator)
-	sep := lipgloss.NewStyle().Background(rowBG).Render(" ")
-
-	statusStyle := lipgloss.NewStyle().Background(rowBG)
-	if job.Stopped {
-		statusStyle = statusStyle.Foreground(lipgloss.Color(mochaYellow))
-	} else {
-		statusStyle = statusStyle.Foreground(lipgloss.Color(mochaGreen))
+	if len(lines) > 3 || h < 14 {
+		return []string{styleKey.Render("n") + " New   " + styleKey.Render("?") + " Help   " + styleKey.Render("q") + " Quit"}
 	}
-	statusCell := statusStyle.Render(fmt.Sprintf("%-*s", statusColWidth, statusRaw))
+	return lines
+}
 
-	textCellStyle := lipgloss.NewStyle().Foreground(rowFG).Background(rowBG)
-	nameCell := textCellStyle.Render(name)
-	scheduleCell := textCellStyle.Render(schedule)
-	nextRunCell := textCellStyle.Render(nextRunStr)
+func renderHelp(w int) string {
+	lines := []string{"↑/↓ or j/k   Navigate jobs"}
+	for _, s := range append(jobKeys("Pause/Resume"), appKeys...) {
+		key, action, _ := strings.Cut(s, " ")
+		lines = append(lines, styleKey.Render(fitToWidth(key, 11))+action)
+	}
+	lines = append(lines, "", "Tab   Next field   Shift+Tab   Previous", "↑/↓   Change preset, day or time", "Esc   Back")
+	return strings.Join(lines, "\n")
+}
 
-	line := indicatorCell + sep + statusCell + sep + nameCell + sep + scheduleCell + sep + nextRunCell
-	b.WriteString(line + "\n")
+func (m *Model) renderList() string {
+	w, h := m.contentAreaSize()
+	paused := 0
+	for _, job := range m.Jobs {
+		if job.Stopped {
+			paused++
+		}
+	}
+	count := StyleSuccess.Render(fmt.Sprintf("● %d active", len(m.Jobs)-paused)) + "  " + stylePaused.Render(fmt.Sprintf("○ %d paused", paused))
+	title := "Cron Jobs"
+	if w >= 11+lipgloss.Width(count) {
+		title = fitToWidth(title, w-lipgloss.Width(count)) + count
+	}
+	top := []string{title, ""}
+	if m.editor.Dirty() {
+		top[1] = stylePending.Render("Unsaved changes · s Save")
+	}
+	selected := m.GetSelectedJob()
+	footer := shortcutRows(w, h, selected)
+	if m.ErrMsg != "" {
+		footer = append([]string{StyleError.Render(truncateToWidth("Error: "+m.ErrMsg, w))}, footer...)
+	} else if m.InfoMsg != "" {
+		footer = append([]string{StyleSuccess.Render(truncateToWidth(m.InfoMsg, w))}, footer...)
+	}
+	if selected == nil {
+		top = append(top, truncateToWidth("No jobs. Press n to create one.", w), "")
+		return strings.Join(append(top, footer...), "\n")
+	}
+	// Reserve the column header and at least one selectable row.
+	budget := h - len(top) - len(footer) - 2
+	details := jobDetails(selected, w, budget-min(3, len(m.Jobs)-1, max(0, budget-7)))
+	nextWidth := 19
+	if w < 54 {
+		nextWidth = 6
+	}
+	nameWidth := (w - nextWidth - 6) / 2
+	scheduleWidth := w - nextWidth - nameWidth - 6
+	row := func(marker, label, schedule, next string) string {
+		return marker + " " + fitToWidth(label, nameWidth) + "  " + fitToWidth(schedule, scheduleWidth) + "  " + fitToWidth(next, nextWidth)
+	}
+	last := "Next Run"
+	if nextWidth == 6 {
+		last = "State"
+	}
+	top = append(top, StyleHelp.Render(row(" ", "Name", "Schedule", last)))
+	visible := max(1, h-len(top)-len(details)-len(footer))
+	m.ScrollOffset = max(0, min(m.ScrollOffset, len(m.Jobs)-visible, m.SelectedIndex))
+	m.ScrollOffset = max(m.ScrollOffset, m.SelectedIndex-visible+1)
+	for i := m.ScrollOffset; i < min(len(m.Jobs), m.ScrollOffset+visible); i++ {
+		job := m.Jobs[i]
+		next := "Active"
+		if job.Stopped {
+			next = "Paused"
+		} else if nextWidth > 6 {
+			next = nextLabel(job, nextWidth)
+		}
+		line := row(" ", job.Name, job.Schedule, next)
+		if i == m.SelectedIndex {
+			line = StyleInfo.Bold(true).Render(row("▸", job.Name, job.Schedule, next))
+		} else if job.Stopped {
+			line = stylePaused.Render(line)
+		}
+		top = append(top, line)
+	}
+	return strings.Join(append(append(top, details...), footer...), "\n")
 }

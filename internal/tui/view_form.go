@@ -1,47 +1,85 @@
 package tui
 
 import (
+	"fmt"
 	"strings"
+	"time"
 
-	"github.com/charmbracelet/lipgloss"
+	"github.com/Psylar87/gotab/internal/cron"
+	"github.com/charmbracelet/x/ansi"
 )
 
-const formHelpText = "↑/↓: Change field | Enter: Save | Esc: Cancel"
-
-func (m *Model) renderAddForm() string {
-	return m.renderJobForm("Add New Job")
-}
-
-func (m *Model) renderEditForm() string {
-	return m.renderJobForm("Edit Job")
-}
-
-func (m *Model) renderJobForm(title string) string {
-	var b strings.Builder
-
-	b.WriteString(StyleTitle.Render(title) + "\n\n")
-	b.WriteString(renderFormLine("Name:", m.FormName, m.FormField == 0) + "\n")
-	b.WriteString(renderFormLine("Command:", m.FormCommand, m.FormField == 1) + "\n")
-	b.WriteString(renderFormLine("Schedule (cron):", m.FormSchedule, m.FormField == 2) + "\n")
-
-	if m.FormError != "" {
-		b.WriteString("\n" + StyleFormError.Render(m.FormError))
+func (m *Model) renderJobForm() string {
+	f := &m.form
+	p := f.preset
+	w, h := m.contentAreaSize()
+	highlight := func(id field, value string) string {
+		if id == f.active {
+			return StyleInfo.Bold(true).Underline(true).Render(value)
+		}
+		return value
 	}
-
-	b.WriteString("\n\n")
-	b.WriteString(StyleHelp.Render(formHelpText))
-
-	return b.String()
-}
-
-func renderFormLine(label, value string, active bool) string {
-	baseFill := lipgloss.NewStyle().Background(lipgloss.Color(mochaBase))
-	prefix := baseFill.Render("  ")
-	fieldStyle := StyleFormField
-	if active {
-		prefix = StyleInfo.Render("▸ ")
-		fieldStyle = StyleFormField.Bold(true)
+	lines := []string{
+		highlight(name, "Name"), f.inputs[name].View(), "",
+		highlight(command, "Command"), f.inputs[command].View(), "",
+		highlight(frequency, "Schedule"),
 	}
-
-	return prefix + fieldStyle.Render(label) + baseFill.Render(" ") + StyleFormValue.Render(value)
+	for i, label := range []string{"Daily", "Hourly", "Weekly", "Monthly", "Custom"} {
+		line := "○ " + label
+		if cron.Frequency(i) == p.Frequency {
+			line = StyleInfo.Render("◉ " + label)
+		}
+		lines = append(lines, line)
+	}
+	lines = append(lines, "")
+	switch p.Frequency {
+	case cron.Weekly:
+		lines = append(lines, "Day         "+highlight(weekday, time.Weekday(p.Weekday).String()))
+	case cron.Monthly:
+		lines = append(lines, "Day         "+highlight(monthDay, fmt.Sprint(p.MonthDay)))
+	}
+	mins := highlight(minute, fmt.Sprintf("%02d", p.Minute))
+	switch p.Frequency {
+	case cron.Hourly:
+		lines = append(lines, "Minute      "+mins, "")
+	case cron.Custom:
+	default:
+		lines = append(lines, "Time        "+highlight(hour, fmt.Sprintf("%02d", p.Hour))+":"+mins, "")
+	}
+	schedule := f.schedule()
+	display := schedule
+	if p.Frequency == cron.Custom {
+		display = f.inputs[expression].View()
+	}
+	lines = append(lines, highlight(expression, "Expression")+"  "+display)
+	problem := f.problem
+	if err := cron.ValidateSchedule(schedule); err != nil && problem == "" {
+		problem = err.Error()
+	}
+	if problem != "" {
+		lines = append(lines, StyleError.Render(truncateToWidth(problem, w)))
+	} else {
+		description := cron.HumanReadable(schedule)
+		wrapped := strings.Split(ansi.Wrap(description, w, ""), "\n")
+		if len(wrapped) <= 2 {
+			lines = append(lines, wrapped...)
+		} else {
+			lines = append(lines, truncateToWidth(description, w))
+		}
+	}
+	hint := "Tab Next field"
+	if f.active >= frequency {
+		hint = "↑↓ Change  Tab Next"
+	}
+	lines = append(lines, "")
+	for _, line := range wrapSegments([]string{hint, "Enter Save", "Esc Cancel"}, "   ", w) {
+		lines = append(lines, StyleHelp.Render(line))
+	}
+	// Collapse blank lines first on short terminals.
+	for i := len(lines) - 1; len(lines) > h && i >= 0; i-- {
+		if lines[i] == "" {
+			lines = append(lines[:i], lines[i+1:]...)
+		}
+	}
+	return strings.Join(lines, "\n")
 }

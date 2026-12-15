@@ -1,10 +1,9 @@
 package tui
 
 import (
-	"log"
+	"time"
 
 	"github.com/Psylar87/gotab/internal/cron"
-	"github.com/Psylar87/gotab/internal/storage"
 	tea "github.com/charmbracelet/bubbletea"
 )
 
@@ -16,22 +15,19 @@ const (
 	ViewEdit
 	ViewLogs
 	ViewConfirm
+	ViewHelp
 )
 
 type Model struct {
+	editor        *cron.Editor
 	Jobs          []*cron.CronJob
 	SelectedIndex int
+	ScrollOffset  int
 	CurrentView   ViewType
 	Width         int
 	Height        int
 
-	JobToEdit    *cron.CronJob
-	FormName     string
-	FormCommand  string
-	FormSchedule string
-	FormField    int
-	FormError    string
-	FormValid    bool
+	form jobForm
 
 	LogsContent string
 	LogJobID    string
@@ -44,33 +40,53 @@ type Model struct {
 	ShouldQuit bool
 }
 
-func NewModel() *Model {
-	repo := storage.NewJobRepository()
-	jobs, err := repo.GetAll()
-	if err != nil {
-		log.Printf("Failed to load jobs: %v", err)
-		jobs = nil
-	}
-
+func NewModel(editor *cron.Editor) *Model {
 	return &Model{
-		Jobs:          jobs,
+		editor:        editor,
+		Jobs:          editor.Jobs(),
 		SelectedIndex: 0,
+		ScrollOffset:  0,
 		CurrentView:   ViewList,
-		FormValid:     false,
 	}
 }
 
 func (m *Model) Init() tea.Cmd {
-	return nil
+	return tea.Every(time.Minute, func(t time.Time) tea.Msg { return minuteTick(t) })
 }
 
+type minuteTick time.Time
+
 func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
+	if _, ok := msg.(minuteTick); ok {
+		return m, m.Init()
+	}
+	if m.CurrentView == ViewAdd || m.CurrentView == ViewEdit {
+		switch msg.(type) {
+		case tea.WindowSizeMsg, runResult:
+		default:
+			return m, m.updateForm(msg)
+		}
+	}
 	switch msg := msg.(type) {
 	case tea.KeyMsg:
+		m.ErrMsg, m.InfoMsg = "", ""
+		if m.CurrentView == ViewList && msg.String() == "r" {
+			return m, runSelectedJob(m)
+		}
 		m = handleKeyPress(m, msg.String())
+	case runResult:
+		m.ErrMsg, m.InfoMsg = "", ""
+		if msg.err != nil {
+			m.ErrMsg = msg.name + ": " + msg.err.Error()
+		} else {
+			m.InfoMsg = "Finished: " + msg.name
+		}
 	case tea.WindowSizeMsg:
 		m.Width = msg.Width
 		m.Height = msg.Height
+		if m.CurrentView == ViewAdd || m.CurrentView == ViewEdit {
+			m.resizeForm()
+		}
 	}
 
 	if m.ShouldQuit {
@@ -82,12 +98,10 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 func handleKeyPress(m *Model, key string) *Model {
 	switch m.CurrentView {
-	case ViewAdd, ViewEdit:
-		m = handleFormKeyDown(m, key)
 	case ViewConfirm:
 		m = handleConfirmKeyDown(m, key)
-	case ViewLogs:
-		if isEscKey(key) {
+	case ViewLogs, ViewHelp:
+		if isEscKey(key) || key == "?" {
 			m.CurrentView = ViewList
 		}
 	default:
@@ -108,18 +122,23 @@ func (m *Model) GetSelectedJob() *cron.CronJob {
 }
 
 func (m *Model) ReloadJobs() {
-	repo := storage.NewJobRepository()
-	jobs, err := repo.GetAll()
-	if err != nil {
-		log.Printf("Failed to reload jobs: %v", err)
-		return
-	}
-	m.Jobs = jobs
+	m.Jobs = m.editor.Jobs()
 
 	if m.SelectedIndex >= len(m.Jobs) {
 		m.SelectedIndex = len(m.Jobs) - 1
 	}
 	if m.SelectedIndex < 0 {
 		m.SelectedIndex = 0
+	}
+
+	maxOffset := len(m.Jobs) - 1
+	if maxOffset < 0 {
+		maxOffset = 0
+	}
+	if m.ScrollOffset > maxOffset {
+		m.ScrollOffset = maxOffset
+	}
+	if m.ScrollOffset < 0 {
+		m.ScrollOffset = 0
 	}
 }

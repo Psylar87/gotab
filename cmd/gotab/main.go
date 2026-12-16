@@ -25,14 +25,21 @@ func buildVersion() string {
 	return "dev"
 }
 
-const usage = `Usage: gotab [--help | --version]
+const usage = `gotab — A terminal interface for managing cron jobs.
 
-Open the current user's crontab in a terminal editor.
-Press ? for shortcuts, u to review changes, and s to save with confirmation.
-System cron continues running scheduled jobs after you quit.
+Usage:
+  gotab [options]
 
-  -h, --help    Show this help and exit
-      --version Show the build version and exit
+Options:
+  -h, --help     Show this help and exit
+      --version  Show version and exit
+
+Shortcuts:
+  ?              Show keyboard shortcuts
+  u              Review pending changes
+  s              Save changes with confirmation
+
+Scheduled jobs continue running after you exit gotab.
 `
 
 func main() {

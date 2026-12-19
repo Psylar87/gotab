@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## 0.2.0 — 2026-12-19
+
+First public release. Prebuilt binaries and SHA-256 checksums are available
+for macOS and Linux on AMD64 and ARM64.
+
 ### Security
 - Filter terminal control characters from displayed job data and logs.
   Block actions when the terminal is too small to display the current panel.

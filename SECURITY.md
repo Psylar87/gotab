@@ -2,8 +2,10 @@
 
 ## Supported Versions
 
-Before the first public release, security fixes land on `main`.
-Include the output of `gotab --version` in your report when available.
+Security fixes land on `main`. Check the
+[latest stable release](https://github.com/Psylar87/gotab/releases/latest)
+for published fixes. Include the output of `gotab --version` in your
+report when available.
 
 ## Reporting a Vulnerability
 
@@ -15,8 +17,7 @@ public issues and comments.
 
 Please include the following information:
 - Type of vulnerability
-- Full paths of source file(s) related to the vulnerability
-- Location of the affected source code
+- Repository-relative paths and line numbers for affected code
 - Any special configuration required to reproduce the issue
 - Step-by-step instructions to reproduce the issue
 - Proof-of-concept or exploit code (if possible)

@@ -113,12 +113,14 @@ goreleaser release --snapshot --clean
 
 `--clean` replaces the contents of `dist/`. Expect four `.tar.gz` archives
 for macOS (`darwin`) and Linux on amd64 and arm64. Each contains `gotab`,
-`README.md`, `LICENSE` and `THIRD_PARTY_NOTICES.md`. Extract the archive for your machine into an
-empty directory and run `./gotab --version` and `./gotab --help` there.
+`README.md`, `LICENSE` and `THIRD_PARTY_NOTICES.md`. Extract the archive
+for your machine into an empty directory and run `./gotab --version` and
+`./gotab --help` there.
 Before the first tag, snapshot versions start with `v0.0.0-snapshot-`.
 
 **Publishing:** Finalize `RELEASE_NOTES_vX.Y.Z.md` (remove “Draft” from
-the title), update the changelog, and wait for CI to pass on `main`.
+the title), confirm the changelog date matches the planned release date,
+and wait for CI to pass on `main`.
 Only push a new stable `vX.Y.Z` tag with explicit release approval.
 That push triggers publication to GitHub Releases using the notes for
 that tag. Branch pushes and prerelease tags do not publish. Homebrew
@@ -127,7 +129,11 @@ distribution is separate.
 ## Reporting Issues
 
 Please include:
-- Go version (`go version`)
+- gotab version (`gotab --version`)
+- Go version (`go version`) if built from source
 - Operating system
 - Steps to reproduce
 - Expected vs actual behavior
+
+Use fictional jobs and redact sensitive output. Report vulnerabilities
+privately as described in the [security policy](SECURITY.md).

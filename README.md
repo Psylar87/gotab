@@ -33,9 +33,48 @@ keeps running your jobs even if you close or uninstall gotab.
 
 ## Installation
 
-You'll need macOS or Linux, the `crontab` command on your `PATH`, and Go
-1.25 or newer to build gotab. Make sure your Go binary directory is on
-your `PATH` (usually `~/go/bin`).
+You'll need macOS or Linux with `crontab` on your `PATH`. System cron
+must be running for scheduled jobs to execute.
+
+### Download a binary
+
+From [GitHub Releases](https://github.com/Psylar87/gotab/releases/latest),
+download `checksums.txt` and the `.tar.gz` archive for your machine into
+an empty directory. Run `uname -sm` if you're unsure which one to choose.
+
+| Platform | `uname -sm` | Archive suffix |
+|---|---|---|
+| macOS, Apple silicon | `Darwin arm64` | `darwin_arm64.tar.gz` |
+| macOS, Intel | `Darwin x86_64` | `darwin_amd64.tar.gz` |
+| Linux, ARM64 | `Linux aarch64` or `Linux arm64` | `linux_arm64.tar.gz` |
+| Linux, x86-64 | `Linux x86_64` | `linux_amd64.tar.gz` |
+
+In that directory, set `archive` to the filename you downloaded. This
+example uses macOS on Apple silicon:
+
+```sh
+archive=gotab_0.2.0_darwin_arm64.tar.gz
+awk -v file="$archive" '$2 == file' checksums.txt | shasum -a 256 -c -
+```
+
+On Linux, you can replace `shasum -a 256 -c -` with `sha256sum -c -`.
+**Continue only if the command prints your filename followed by `OK`.**
+Then extract the binary, check its version and install it for your user:
+
+```sh
+tar -xzf "$archive" gotab
+./gotab --version
+mkdir -p "$HOME/.local/bin"
+install -m 755 gotab "$HOME/.local/bin/gotab"
+```
+
+Make sure `$HOME/.local/bin` is on your `PATH`. To uninstall, remove
+`$HOME/.local/bin/gotab`. Your crontab, backups and logs stay in place.
+
+### Install with Go
+
+With Go 1.25 or newer, make sure your Go binary directory is on your
+`PATH` (usually `~/go/bin`), then run:
 
 ```bash
 go install github.com/Psylar87/gotab/cmd/gotab@latest

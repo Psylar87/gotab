@@ -167,6 +167,15 @@ When editing with `crontab -e`, move the header together with its job.
 
 `backups/` holds plain-text `*.crontab` snapshots and `logs/` holds output
 from manual runs. Changing `GOTAB_HOME` doesn't change which crontab you edit.
+Use a trusted location. The data directory and both subdirectories must be
+owned by you, private (`0700`) and free of symlinks at those three paths.
+If your home directory is unavailable, set `GOTAB_HOME` explicitly.
+
+Each manual run replaces that job's previous stdout and stderr logs.
+gotab rejects overlapping manual runs of the same job in the same log
+directory. This doesn't prevent cron from running it on schedule.
+The viewer reads the last 64 KiB of each stream. Output on disk can still
+grow during a run. Keep logs private (`0600`); linked files are rejected.
 
 <details>
 <summary>Job environment and Homebrew paths</summary>

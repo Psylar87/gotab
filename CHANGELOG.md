@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security
+- Require private storage for backups and logs, reject unsafe log files,
+  prevent overlapping manual runs of a job and bound log reads.
+
 ### Added
 - Third-party license notices in macOS and Linux release archives.
 - `gotab --help` and `gotab --version` work without opening the editor.

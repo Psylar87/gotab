@@ -70,6 +70,10 @@ To move a nightly backup from 2 AM to 3 AM, as shown above:
 **Edits stay in memory until you confirm a save.** This includes pauses,
 resumes and deletions. Running a job manually with `r` is immediate.
 
+If a panel doesn't fit, enlarge the terminal before continuing. `Esc` still
+backs out of a hidden prompt. Control characters in job details and logs
+appear as `�` on screen. The underlying crontab and log files stay intact.
+
 Run `gotab --help` for a quick guide or `gotab --version` to check the build.
 
 ## Keyboard shortcuts
@@ -208,6 +212,11 @@ Use `↑`/`↓` or Page Up/Down to scroll, `v` to reveal or hide custom values,
 and `Esc` to return. Custom values are hidden each time you open the panel.
 The panel is read-only. Manual runs (`r`) use `sh` and the environment
 inherited by gotab, so their executable search path may differ from cron's.
+Manual runs pass the whole command to `sh -c`. In a scheduled command,
+many cron implementations treat the first unescaped `%` as the start of
+standard input and later ones as newlines, even inside shell quotes.
+Check commands containing `%` before pressing `r`: text intended as input
+for cron may be interpreted as shell commands during a manual run.
 
 </details>
 

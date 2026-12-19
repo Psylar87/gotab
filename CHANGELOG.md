@@ -8,6 +8,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Security
+- Filter terminal control characters from displayed job data and logs.
+  Block actions when the terminal is too small to display the current panel.
 - Require private storage for backups and logs, reject unsafe log files,
   prevent overlapping manual runs of a job and bound log reads.
 

@@ -17,7 +17,7 @@ func TestReviewDeletedJobAndConfirmSave(t *testing.T) {
 	table := &testTable{text: original}
 	editor, err := cron.Open(table, func(string) error { return nil })
 	require.NoError(t, err)
-	m := NewModel(editor)
+	m := sizedModel(editor)
 	handleKeyPress(m, "d")
 	handleKeyPress(m, "enter")
 	require.Contains(t, m.View(), "Unsaved changes: 1 · u Review")
@@ -53,7 +53,7 @@ func TestReviewMixedChangesAndConflict(t *testing.T) {
 	require.NoError(t, editor.Toggle(jobs[0].ID))
 	require.NoError(t, editor.Toggle(jobs[1].ID))
 	require.NoError(t, editor.Put("", "extra", "true", "@daily"))
-	m := NewModel(editor)
+	m := sizedModel(editor)
 	view := ansi.Strip(m.View())
 	for _, text := range []string{"Unsaved changes: 3", "▸ ~ report", "○ cleanup", "+ extra"} {
 		require.Contains(t, view, text)

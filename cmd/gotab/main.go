@@ -59,19 +59,19 @@ func main() {
 	}
 
 	if err := config.EnsureDirs(); err != nil {
-		fmt.Fprintf(os.Stderr, "Failed to prepare data directories: %v\n", err)
+		fmt.Fprintf(os.Stderr, "Failed to prepare data directories: %q\n", err)
 		os.Exit(1)
 	}
 	editor, err := cron.Open(cron.System{}, storage.BackupCrontab)
 	if err != nil {
-		fmt.Fprintf(os.Stderr, "Failed to open crontab: %v\n", err)
+		fmt.Fprintf(os.Stderr, "Failed to open crontab: %q\n", err)
 		os.Exit(1)
 	}
 	model := tui.NewModel(editor)
 
 	p := tea.NewProgram(model, tea.WithAltScreen())
 	if _, err := p.Run(); err != nil {
-		fmt.Fprintf(os.Stderr, "Error running program: %v\n", err)
+		fmt.Fprintf(os.Stderr, "Error running program: %q\n", err)
 		os.Exit(1)
 	}
 }

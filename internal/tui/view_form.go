@@ -47,7 +47,7 @@ func (m *Model) renderJobForm() string {
 		lines = append(lines, "Time        "+highlight(hour, fmt.Sprintf("%02d", p.Hour))+":"+mins, "")
 	}
 	schedule := f.schedule()
-	display := schedule
+	display := terminalText(schedule)
 	if p.Frequency == cron.Custom {
 		display = f.inputs[expression].View()
 	}
@@ -57,9 +57,9 @@ func (m *Model) renderJobForm() string {
 		problem = err.Error()
 	}
 	if problem != "" {
-		lines = append(lines, StyleError.Render(truncateToWidth(problem, w)))
+		lines = append(lines, StyleError.Render(truncateToWidth(terminalText(problem), w)))
 	} else {
-		description := cron.HumanReadable(schedule)
+		description := terminalText(cron.HumanReadable(schedule))
 		wrapped := strings.Split(ansi.Wrap(description, w, ""), "\n")
 		if len(wrapped) <= 2 {
 			lines = append(lines, wrapped...)

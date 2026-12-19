@@ -20,7 +20,7 @@ func TestExternalRemovalKeepsDraftUntilConfirmedReload(t *testing.T) {
 	table := &testTable{text: "@daily original\n"}
 	editor, err := cron.Open(table, func(string) error { return nil })
 	require.NoError(t, err)
-	m := NewModel(editor)
+	m := sizedModel(editor)
 	key := func(key string) { m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune(key)}) }
 	press(m, tea.KeySpace)
 	table.text = ""
@@ -54,7 +54,7 @@ func TestExternalChangeDuringForm(t *testing.T) {
 	table := &testTable{text: "@daily original\n"}
 	editor, err := cron.Open(table, func(string) error { return nil })
 	require.NoError(t, err)
-	m := NewModel(editor)
+	m := sizedModel(editor)
 	press(m, tea.KeyEnter)
 	m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune("X")})
 	table.text = "@weekly replacement\n"
@@ -74,7 +74,7 @@ func TestSaveConflictRejectsOlderCheck(t *testing.T) {
 	table := &testTable{text: "@daily original\n"}
 	editor, err := cron.Open(table, func(string) error { return nil })
 	require.NoError(t, err)
-	m := NewModel(editor)
+	m := sizedModel(editor)
 	press(m, tea.KeySpace)
 	stale := pollResult(t, m)
 	prepareSaveConfirm(m)

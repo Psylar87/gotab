@@ -90,7 +90,7 @@ func jobDetails(job *cron.CronJob, w, budget int) []string {
 	}
 	rule := styleBorder.Render(strings.Repeat("─", w))
 	if budget < 6 {
-		return []string{rule, truncateToWidth(job.Command, w), rule}
+		return []string{rule, truncateToWidth(terminalText(job.Command), w), rule}
 	}
 	const indent = 11
 	width := w - indent
@@ -107,14 +107,14 @@ func jobDetails(job *cron.CronJob, w, budget int) []string {
 	}
 	bottom := []string{label("Next run") + nextText}
 	if budget >= 7 {
-		bottom = append(bottom, label("Time zone")+truncateToWidth(zoneLabel(job, next), width))
+		bottom = append(bottom, label("Time zone")+truncateToWidth(terminalText(zoneLabel(job, next)), width))
 	}
 	if budget >= 9 && job.Zone.Note != "" && job.Schedule != "@reboot" {
-		bottom = append(bottom, stylePaused.Render(truncateToWidth(job.Zone.Note, w)))
+		bottom = append(bottom, stylePaused.Render(truncateToWidth(terminalText(job.Zone.Note), w)))
 	}
 	bottom = append(bottom, label("Status")+status)
 	if budget >= 10 {
-		top = append(top, styleName.Render(truncateToWidth(job.Name, w)))
+		top = append(top, styleName.Render(truncateToWidth(terminalText(job.Name), w)))
 	}
 	if budget >= 13 {
 		top = append(top, "")
@@ -123,7 +123,7 @@ func jobDetails(job *cron.CronJob, w, budget int) []string {
 		bottom = append(bottom, rule)
 	}
 	wrap := func(text string, limit int) []string {
-		parts := strings.Split(ansi.Wrap(strings.ReplaceAll(text, "\t", " "), width, ""), "\n")
+		parts := strings.Split(ansi.Wrap(terminalText(text), width, ""), "\n")
 		if len(parts) > limit {
 			parts = parts[:limit]
 			parts[limit-1] = ansi.Truncate(parts[limit-1], width-1, "") + "…"

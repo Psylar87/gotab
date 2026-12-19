@@ -81,6 +81,11 @@ func environmentValue(s string) string {
 	if s == "" {
 		return "(empty)"
 	}
+	return terminalText(s)
+}
+
+// Sanitize plain text before styling. Never change the editor's original bytes.
+func terminalText(s string) string {
 	return strings.Map(func(r rune) rune {
 		if unicode.IsControl(r) {
 			return '�'
@@ -155,9 +160,9 @@ func (p environmentPanel) lines(w int) []string {
 		}
 	}
 	if p.zone != "" {
-		add("Preview TZ", p.zone, "")
+		add("Preview TZ", terminalText(p.zone), "")
 		if p.zoneNote != "" {
-			note(p.zoneNote, stylePaused)
+			note(terminalText(p.zoneNote), stylePaused)
 		}
 		if _, declared := p.vars["TZ"]; declared {
 			note("TZ applies to the command, not the schedule preview.", StyleHelp)

@@ -47,7 +47,7 @@ func TestEditKeepsOriginalExpression(t *testing.T) {
 		table := &testTable{text: schedule + " echo 'a\tb'  \n"}
 		editor, err := cron.Open(table, func(string) error { return nil })
 		require.NoError(t, err)
-		m := NewModel(editor)
+		m := sizedModel(editor)
 		press(m, tea.KeyEnter, tea.KeyEnter)
 		require.False(t, editor.Dirty(), schedule)
 	}

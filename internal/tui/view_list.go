@@ -90,14 +90,14 @@ func (m *Model) renderList() string {
 		}
 	}
 	if m.external.readErr != nil {
-		top = append(top, StyleError.Render(truncateToWidth("Check failed: "+m.external.readErr.Error(), w)))
+		top = append(top, StyleError.Render(truncateToWidth("Check failed: "+terminalText(m.external.readErr.Error()), w)))
 	}
 	selected := m.GetSelectedJob()
 	footer := shortcutRows(w, h, selected)
 	if m.ErrMsg != "" {
-		footer = append([]string{StyleError.Render(truncateToWidth("Error: "+m.ErrMsg, w))}, footer...)
+		footer = append([]string{StyleError.Render(truncateToWidth("Error: "+terminalText(m.ErrMsg), w))}, footer...)
 	} else if m.InfoMsg != "" {
-		footer = append([]string{StyleSuccess.Render(truncateToWidth(m.InfoMsg, w))}, footer...)
+		footer = append([]string{StyleSuccess.Render(truncateToWidth(terminalText(m.InfoMsg), w))}, footer...)
 	}
 	if selected == nil {
 		top = append(top, truncateToWidth("No jobs. Press n to create one.", w), "")
@@ -143,7 +143,7 @@ func (m *Model) renderList() string {
 		if len(markers) > 0 {
 			prefix += " " + fitToWidth(markers[job.ID], 1)
 		}
-		line := row("", job.Name, job.Schedule, next)
+		line := row("", terminalText(job.Name), terminalText(job.Schedule), terminalText(next))
 		if i == m.SelectedIndex {
 			line = StyleInfo.Bold(true).Render(line)
 		} else if job.Stopped {

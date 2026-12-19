@@ -4,6 +4,7 @@ import (
 	"strings"
 
 	"github.com/charmbracelet/lipgloss"
+	"github.com/charmbracelet/x/ansi"
 )
 
 func (m *Model) renderLogs() string {
@@ -15,14 +16,10 @@ func (m *Model) renderLogs() string {
 
 	lineStyle := lipgloss.NewStyle().Foreground(lipgloss.Color(mochaText)).Background(lipgloss.Color(mochaBase))
 
-	logLines := make([]string, 0)
+	logLines := []string{"No logs available"}
 	if m.LogsContent != "" {
 		trimmed := strings.TrimRight(m.LogsContent, "\n")
-		for _, line := range strings.Split(trimmed, "\n") {
-			logLines = append(logLines, truncateToWidth(line, contentWidth))
-		}
-	} else {
-		logLines = append(logLines, truncateToWidth("No logs available", contentWidth))
+		logLines = strings.Split(trimmed, "\n")
 	}
 
 	helpLines := wrapSegments([]string{"Esc: Back"}, " | ", contentWidth)
@@ -35,7 +32,7 @@ func (m *Model) renderLogs() string {
 	}
 
 	for i, line := range logLines {
-		b.WriteString(lineStyle.Render(line))
+		b.WriteString(lineStyle.Render(ansi.Truncate(terminalText(line), contentWidth, "...")))
 		if i < len(logLines)-1 {
 			b.WriteString("\n")
 		}
@@ -53,7 +50,7 @@ func (m *Model) renderConfirm() string {
 	var b strings.Builder
 	contentWidth, _ := m.contentAreaSize()
 
-	b.WriteString(StyleFormField.Width(contentWidth).Render(m.ConfirmMessage) + "\n\n")
+	b.WriteString(StyleFormField.Width(contentWidth).Render(terminalText(m.ConfirmMessage)) + "\n\n")
 	helpLines := wrapSegments(strings.Split("Enter: Confirm | Esc: Cancel", " | "), " | ", contentWidth)
 	for i, line := range helpLines {
 		if i > 0 {

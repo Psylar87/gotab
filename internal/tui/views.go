@@ -9,9 +9,6 @@ import (
 
 func (m *Model) contentAreaSize() (int, int) {
 	w, h := m.Width, m.Height
-	if w == 0 || h == 0 {
-		w, h = 84, 26
-	}
 	limit := 96
 	switch m.CurrentView {
 	case ViewList:
@@ -26,9 +23,12 @@ func (m *Model) contentAreaSize() (int, int) {
 	return max(1, min(limit, w-6)), max(1, h-4)
 }
 
-func (m *Model) View() string {
+// Use the same fit check for rendering and input, including wrapped prompts.
+func (m *Model) panel() (title, body string, visible bool) {
 	w, h := m.contentAreaSize()
-	var title, body string
+	if w < 24 || h < 6 {
+		return "", "", false
+	}
 	switch m.CurrentView {
 	case ViewAdd, ViewEdit:
 		title = "Create Job"
@@ -51,7 +51,13 @@ func (m *Model) View() string {
 	default:
 		title, body = "gotab", m.renderList()
 	}
-	if w < 24 || h < 6 || lipgloss.Height(body) > h {
+	return title, body, lipgloss.Height(body) <= h
+}
+
+func (m *Model) View() string {
+	w, _ := m.contentAreaSize()
+	title, body, visible := m.panel()
+	if !visible {
 		return StyleInfo.Render(truncateToWidth("Enlarge terminal to continue", m.Width))
 	}
 	lines := []string{styleBorder.Render("╭─ ") + styleName.Render(title) + styleBorder.Render(" "+strings.Repeat("─", w+1-lipgloss.Width(title))+"╮")}

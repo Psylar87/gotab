@@ -8,6 +8,7 @@
 
 <p align="center">
   <a href="https://github.com/Psylar87/gotab/actions/workflows/ci.yml"><img src="https://github.com/Psylar87/gotab/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI status on main"></a>
+  <a href="#installation"><img src="https://img.shields.io/badge/Homebrew-Install-fab387?logo=homebrew&amp;logoColor=white" alt="Install with Homebrew"></a>
   <a href="go.mod"><img src="https://img.shields.io/badge/Go-1.25%2B-89dceb" alt="Go 1.25 or newer"></a>
   <img src="https://img.shields.io/badge/platform-macOS%20%7C%20Linux-b4befe" alt="macOS and Linux">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-a6e3a1" alt="MIT license"></a>
@@ -36,7 +37,52 @@ keeps running your jobs even if you close or uninstall gotab.
 You'll need macOS or Linux with `crontab` on your `PATH`. System cron
 must be running for scheduled jobs to execute.
 
-### Download a binary
+### Homebrew (recommended)
+
+Install gotab from the [Psylar87 tap](https://github.com/Psylar87/homebrew-tap)
+with [Homebrew](https://brew.sh/):
+
+```sh
+brew install psylar87/tap/gotab
+```
+
+Homebrew installs Go as needed to build gotab. If prompted to trust the
+formula, review [gotab.rb](https://github.com/Psylar87/homebrew-tap/blob/main/Formula/gotab.rb)
+before accepting.
+
+Launch the editor:
+
+```sh
+gotab
+```
+
+<details>
+<summary>Update gotab</summary>
+
+```sh
+brew update
+brew upgrade gotab
+```
+
+</details>
+
+<details>
+<summary>Uninstall gotab</summary>
+
+```sh
+brew uninstall gotab
+```
+
+Your scheduled jobs keep running. Your crontab, backups and logs stay in place.
+
+</details>
+
+### Alternative installation methods
+
+<details>
+<summary>Download a precompiled binary</summary>
+
+<a name="download-a-binary"></a>
 
 From [GitHub Releases](https://github.com/Psylar87/gotab/releases/latest),
 download `checksums.txt` and the `.tar.gz` archive for your machine into
@@ -71,7 +117,10 @@ install -m 755 gotab "$HOME/.local/bin/gotab"
 Make sure `$HOME/.local/bin` is on your `PATH`. To uninstall, remove
 `$HOME/.local/bin/gotab`. Your crontab, backups and logs stay in place.
 
-### Install with Go
+</details>
+
+<details>
+<summary>Install with Go</summary>
 
 With Go 1.25 or newer, make sure your Go binary directory is on your
 `PATH` (usually `~/go/bin`), then run:
@@ -80,8 +129,12 @@ With Go 1.25 or newer, make sure your Go binary directory is on your
 go install github.com/Psylar87/gotab/cmd/gotab@latest
 ```
 
+</details>
+
 <details>
-<summary>Build from a local checkout</summary>
+<summary>Build from source</summary>
+
+With Git and Go 1.25 or newer installed, run:
 
 ```bash
 git clone https://github.com/Psylar87/gotab.git
@@ -94,11 +147,7 @@ go build -o gotab ./cmd/gotab
 
 ## Quick start
 
-```bash
-gotab
-```
-
-To move a nightly backup from 2 AM to 3 AM, as shown above:
+Open `gotab` to move a nightly backup from 2 AM to 3 AM, as shown above:
 
 1. Select the job with `↑` or `↓` and press `Enter`. Use `n` instead to create one.
 2. Press `Tab` to reach the hour. Change it to `03` and check the live preview.

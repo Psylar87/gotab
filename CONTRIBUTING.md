@@ -81,6 +81,30 @@ For contributions through a pull request:
 4. Update CHANGELOG.md if applicable
 5. Submit PR with clear description
 
+## Release packaging
+
+Use GoReleaser 2.20.6 to match the release workflow. On macOS, Homebrew
+provides the `goreleaser` formula. To test packaging without a tag or upload:
+
+```bash
+goreleaser check
+goreleaser release --snapshot --clean
+(cd dist && shasum -a 256 -c checksums.txt)
+```
+
+`--clean` replaces the contents of `dist/`. Expect four `.tar.gz` archives
+for macOS (`darwin`) and Linux on amd64 and arm64. Each contains `gotab`,
+`README.md` and `LICENSE`. Extract the archive for your machine into an
+empty directory and run `./gotab --version` and `./gotab --help` there.
+Before the first tag, snapshot versions start with `v0.0.0-snapshot-`.
+
+**Publishing:** Finalize `RELEASE_NOTES_vX.Y.Z.md` (remove “Draft” from
+the title), update the changelog, and wait for CI to pass on `main`.
+Only push a new stable `vX.Y.Z` tag with explicit release approval.
+That push triggers publication to GitHub Releases using the notes for
+that tag. Branch pushes and prerelease tags do not publish. Homebrew
+distribution is separate.
+
 ## Reporting Issues
 
 Please include:

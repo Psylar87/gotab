@@ -83,6 +83,14 @@ For contributions through a pull request:
 
 ## Release packaging
 
+After changing dependencies or release targets, run `python3 scripts/notices.py`
+from the repository root. Review and commit `THIRD_PARTY_NOTICES.md`.
+The script reads Go's license and module-level license files for the four
+release targets. Check new dependencies for additional notices in subdirectories
+or generated data. Keep the targets in sync with `.goreleaser.yaml` and review
+`scripts/Unicode.txt` against <https://www.unicode.org/license.txt> when
+updating Unicode data. CI runs `python3 scripts/notices.py --check`.
+
 Use GoReleaser 2.20.6 to match the release workflow. On macOS, Homebrew
 provides the `goreleaser` formula. To test packaging without a tag or upload:
 
@@ -94,7 +102,7 @@ goreleaser release --snapshot --clean
 
 `--clean` replaces the contents of `dist/`. Expect four `.tar.gz` archives
 for macOS (`darwin`) and Linux on amd64 and arm64. Each contains `gotab`,
-`README.md` and `LICENSE`. Extract the archive for your machine into an
+`README.md`, `LICENSE` and `THIRD_PARTY_NOTICES.md`. Extract the archive for your machine into an
 empty directory and run `./gotab --version` and `./gotab --help` there.
 Before the first tag, snapshot versions start with `v0.0.0-snapshot-`.
 

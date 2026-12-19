@@ -243,6 +243,17 @@ See the [contributing guide](CONTRIBUTING.md) for setup and testing, the
 [changelog](CHANGELOG.md) for recent changes, and the [security policy](SECURITY.md)
 to report a vulnerability privately.
 
+## Acknowledgments
+
+The gotab logo is an AI-generated interpretation of the
+[Go Gopher](https://go.dev/doc/gopher/), created by Renée French.
+The original artwork is licensed under
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+gotab is an independent project with no affiliation with or endorsement
+from Google or the Go project.
+
 ## License
 
-MIT License - see [LICENSE](LICENSE) for details.
+The gotab source code is available under the [MIT License](LICENSE).
+See [third-party notices](THIRD_PARTY_NOTICES.md) for the licenses and
+copyright notices included with the release binaries.

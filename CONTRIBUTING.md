@@ -81,6 +81,17 @@ For contributions through a pull request:
 4. Update CHANGELOG.md if applicable
 5. Submit PR with clear description
 
+## Dependency updates
+
+Dependabot checks Go modules and GitHub Actions on Mondays. It groups minor
+and patch updates by ecosystem and proposes major updates separately.
+Review each pull request and keep external actions pinned to full commit SHAs.
+
+For Go updates, check out the proposed changes locally and run
+`python3 scripts/notices.py --check`. If the notices changed, regenerate
+them with `python3 scripts/notices.py`, review the diff and include it in
+the update before merging. CI checks the notices even on Dependabot PRs.
+
 ## Release packaging
 
 After changing dependencies or release targets, run `python3 scripts/notices.py`

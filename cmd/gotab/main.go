@@ -59,7 +59,7 @@ func main() {
 	}
 
 	if err := config.EnsureDirs(); err != nil {
-		fmt.Fprintf(os.Stderr, "Failed to prepare data directories: %q\n", err)
+		fmt.Fprintf(os.Stderr, "gotab: %v\n", err)
 		os.Exit(1)
 	}
 	editor, err := cron.Open(cron.System{}, storage.BackupCrontab)

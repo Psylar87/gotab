@@ -31,6 +31,9 @@ When using gotab, keep in mind:
 2. **System crontab**: Saving to the system crontab requires appropriate permissions.
 3. **Backups**: Plain-text snapshots include commands and environment variables. Keep the backup directory private.
 4. **Logs**: Manual run logs may contain sensitive output. Review them before sharing.
+5. **Data directories**: Use a trusted parent directory. Startup can tighten
+   permissions on the three [default directories](README.md#configuration).
+   This cannot undo earlier exposure or remove access granted by separate ACLs.
 
 ## Response Timeline
 

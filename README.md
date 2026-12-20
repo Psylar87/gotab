@@ -99,7 +99,7 @@ In that directory, set `archive` to the filename you downloaded. This
 example uses macOS on Apple silicon:
 
 ```sh
-archive=gotab_0.2.0_darwin_arm64.tar.gz
+archive=gotab_0.2.1_darwin_arm64.tar.gz
 awk -v file="$archive" '$2 == file' checksums.txt | shasum -a 256 -c -
 ```
 
@@ -263,6 +263,12 @@ Use a trusted location. The data directory and both subdirectories must be
 owned by you, private (`0700`) and free of symlinks at those three paths.
 If your home directory is unavailable, set `GOTAB_HOME` explicitly.
 
+With `GOTAB_HOME` unset or empty, gotab removes group and other access
+from `~/.gotab`, `~/.gotab/backups` and `~/.gotab/logs` at startup if
+you own them and already have full access. This fixes older `0755`
+directories without changing the files inside. With an explicit
+`GOTAB_HOME`, gotab leaves existing permissions alone.
+
 Each manual run replaces that job's previous stdout and stderr logs.
 gotab rejects overlapping manual runs of the same job in the same log
 directory. This doesn't prevent cron from running it on schedule.
@@ -330,6 +336,13 @@ for missed or repeated runs.
 </details>
 
 ## Troubleshooting
+
+**Startup reports a directory permission error.** Check the path in the
+message with `ls -ld`. Only use the suggested `chmod 700` command for a
+directory you own and use exclusively for gotab. Avoid recursive changes.
+For a shared location, symlink or directory owned by someone else, choose
+a new private location instead, for example `GOTAB_HOME="$HOME/.gotab-data" gotab`.
+Existing backups and logs stay in their original location.
 
 **A job works with `r` but fails on schedule.** Press `e` to compare the
 job's `PATH` with your terminal's. Try an absolute path to the executable.

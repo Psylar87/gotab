@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Startup now secures user-owned default directories left at `0755` by
+  earlier builds. Explicit `GOTAB_HOME` paths retain their permissions,
+  and startup errors explain how to resolve unsafe directory settings.
+
 ## 0.2.0 — 2026-12-19
 
 First public release. Prebuilt binaries and SHA-256 checksums are available

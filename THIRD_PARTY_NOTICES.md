@@ -1,7 +1,7 @@
 # Third-party notices
 
 These notices cover the macOS and Linux release builds of gotab.
-Regenerate with `python3 scripts/notices.py`.
+Regenerate with `go run ./scripts/notices`.
 
 ## Go runtime, standard library and bundled Go packages
 

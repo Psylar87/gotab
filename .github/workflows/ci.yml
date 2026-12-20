@@ -74,7 +74,7 @@ jobs:
       - name: Run go vet
         run: go vet ./...
       - name: Check third-party notices
-        run: python3 scripts/notices.py --check
+        run: go run ./scripts/notices --check
   build:
     name: Build (${{ matrix.goos }}/${{ matrix.goarch }})
     strategy:

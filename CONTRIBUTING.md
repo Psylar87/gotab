@@ -88,19 +88,19 @@ and patch updates by ecosystem and proposes major updates separately.
 Review each pull request and keep external actions pinned to full commit SHAs.
 
 For Go updates, check out the proposed changes locally and run
-`python3 scripts/notices.py --check`. If the notices changed, regenerate
-them with `python3 scripts/notices.py`, review the diff and include it in
+`go run ./scripts/notices --check`. If the notices changed, regenerate
+them with `go run ./scripts/notices`, review the diff and include it in
 the update before merging. CI checks the notices even on Dependabot PRs.
 
 ## Release packaging
 
-After changing dependencies or release targets, run `python3 scripts/notices.py`
+After changing dependencies or release targets, run `go run ./scripts/notices`
 from the repository root. Review and commit `THIRD_PARTY_NOTICES.md`.
-The script reads Go's license and module-level license files for the four
+The generator reads Go's license and module-level license files for the four
 release targets. Check new dependencies for additional notices in subdirectories
 or generated data. Keep the targets in sync with `.goreleaser.yaml` and review
 `scripts/Unicode.txt` against <https://www.unicode.org/license.txt> when
-updating Unicode data. CI runs `python3 scripts/notices.py --check`.
+updating Unicode data. CI runs `go run ./scripts/notices --check`.
 
 Use GoReleaser 2.20.6 to match the release workflow. On macOS, Homebrew
 provides the `goreleaser` formula. To test packaging without a tag or upload:

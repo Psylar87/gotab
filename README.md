@@ -337,6 +337,9 @@ for missed or repeated runs.
 
 ## Troubleshooting
 
+<details>
+<summary>Common issues and solutions</summary>
+
 **Startup reports a directory permission error.** Check the path in the
 message with `ls -ld`. Only use the suggested `chmod 700` command for a
 directory you own and use exclusively for gotab. Avoid recursive changes.
@@ -355,6 +358,8 @@ but aren't listed as editable jobs.
 **Saving is blocked by an external change.** Press `Esc` to keep your draft.
 Review it with `u` and copy out any edits you want to keep before confirming
 a reload with `i`. Reapply those edits to the updated crontab.
+
+</details>
 
 ## Contributing
 

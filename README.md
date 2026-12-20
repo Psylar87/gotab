@@ -99,7 +99,7 @@ In that directory, set `archive` to the filename you downloaded. This
 example uses macOS on Apple silicon:
 
 ```sh
-archive=gotab_0.2.1_darwin_arm64.tar.gz
+archive=gotab_0.2.2_darwin_arm64.tar.gz
 awk -v file="$archive" '$2 == file' checksums.txt | shasum -a 256 -c -
 ```
 
@@ -180,6 +180,11 @@ Run `gotab --help` for a quick guide or `gotab --version` to check the build.
 | `r` / `l` | Run now / view manual run logs |
 | `?` | Show keyboard shortcuts |
 | `q` / `Ctrl+C` | Quit after confirmation |
+
+In **Job Logs**, `↑`/`↓` or `k`/`j` scroll one line, `PgUp`/`PgDn` move
+one page, and `Home`/`End` jump to the first or last available line.
+Long lines wrap. The viewer opens at the end of the latest manual run.
+Press `Esc` to return to the dashboard.
 
 ## Schedules
 
@@ -270,6 +275,10 @@ directories without changing the files inside. With an explicit
 `GOTAB_HOME`, gotab leaves existing permissions alone.
 
 Each manual run replaces that job's previous stdout and stderr logs.
+gotab stores the start time, duration and result separately in a private
+`*.run.log` file. The viewer also reads the summaries in older stderr logs.
+Times use your local time zone. A command can write warnings to stderr and
+still succeed. **Unknown** means a completed result could not be verified.
 gotab rejects overlapping manual runs of the same job in the same log
 directory. This doesn't prevent cron from running it on schedule.
 The viewer reads the last 64 KiB of each stream. Output on disk can still

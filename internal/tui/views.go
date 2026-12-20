@@ -37,7 +37,7 @@ func (m *Model) panel() (title, body string, visible bool) {
 		}
 		body = m.renderJobForm()
 	case ViewLogs:
-		title, body = "Job Logs", m.renderLogs()
+		title, body = "Job Logs", m.logs.render(w)
 	case ViewConfirm:
 		title, body = "Confirm Action", m.renderConfirm()
 	case ViewConflict:

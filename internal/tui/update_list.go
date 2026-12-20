@@ -88,6 +88,7 @@ func toggleSelectedJob(m *Model) *Model {
 }
 
 type runResult struct {
+	id   string
 	name string
 	err  error
 }
@@ -97,10 +98,11 @@ func runSelectedJob(m *Model) tea.Cmd {
 	if job == nil {
 		return nil
 	}
-	m.InfoMsg = fmt.Sprintf("Running job: %s", job.Name)
+	id, name, command := job.ID, job.Name, job.Command
+	m.InfoMsg = fmt.Sprintf("Running job: %s", name)
 	return func() tea.Msg {
-		_, err := logger.NewJobLogger(job.ID, job.Command).Run()
-		return runResult{name: job.Name, err: err}
+		_, err := logger.NewJobLogger(id, command).Run()
+		return runResult{id: id, name: name, err: err}
 	}
 }
 
@@ -144,8 +146,9 @@ func openSelectedJobLogs(m *Model) {
 		return
 	}
 	m.CurrentView = ViewLogs
-	m.LogJobID = job.ID
-	m.LogsContent = content
+	m.logs = logPanel{id: job.ID, name: job.Name, data: content}
+	m.logs.layout(m.contentAreaSize())
+	m.logs.scroll("end")
 }
 
 func prepareQuitConfirm(m *Model) {

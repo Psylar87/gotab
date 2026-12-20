@@ -74,7 +74,9 @@ func TestTerminalControlsAreDisplayOnly(t *testing.T) {
 	prepareDeleteConfirm(m)
 	check()
 	m.CurrentView = ViewLogs
-	m.LogsContent = "first\n" + control + "終"
+	m.logs.data.Available = true
+	m.logs.data.Stdout = "first\n" + control + "終"
+	m.logs.layout(m.contentAreaSize())
 	check()
 	require.Contains(t, m.View(), "終")
 	require.False(t, editor.Dirty())

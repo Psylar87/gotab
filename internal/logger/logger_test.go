@@ -7,6 +7,7 @@ import (
 	"strings"
 	"syscall"
 	"testing"
+	"time"
 
 	"github.com/Psylar87/gotab/internal/config"
 	"github.com/stretchr/testify/require"
@@ -28,7 +29,12 @@ func TestFailedRunKeepsStderr(t *testing.T) {
 	require.Equal(t, 7, exit.ExitCode())
 	content, err := ReadLog("test")
 	require.NoError(t, err)
-	require.Contains(t, content, "diagnostic")
+	require.Equal(t, "diagnostic\n", content.Stderr)
+	require.NotNil(t, content.Run)
+	code, ok := content.Run.ExitCode()
+	require.True(t, ok)
+	require.Equal(t, 7, code)
+	require.False(t, content.Run.Success)
 }
 
 func TestUnsafeLogsAreNeverReadOrTruncated(t *testing.T) {
@@ -73,16 +79,141 @@ func TestManualRunLockAndTail(t *testing.T) {
 	require.NoError(t, err)
 	_, err = job.Run()
 	require.ErrorContains(t, err, "already in progress")
+	partial, err := ReadLog("test")
+	require.NoError(t, err)
+	require.True(t, partial.Running)
+	require.Nil(t, partial.Run)
 	require.NoError(t, f.Close())
 	data, err := ReadLog("test")
 	require.NoError(t, err)
-	require.Contains(t, data, "earlier output omitted")
-	require.Contains(t, data, "tail")
-	require.NotContains(t, data, "old")
+	require.Contains(t, data.Stdout, "earlier output omitted")
+	require.Contains(t, data.Stdout, "tail")
+	require.NotContains(t, data.Stdout, "old")
 	_, err = job.Run()
 	require.NoError(t, err)
 	data, err = ReadLog("test")
 	require.NoError(t, err)
-	require.Contains(t, data, "fresh")
-	require.NotContains(t, data, "tail")
+	require.Equal(t, "fresh\n", data.Stdout)
+	require.NotNil(t, data.Run)
+	require.True(t, data.Run.Success)
+}
+
+func TestLogStreamsAndMetadata(t *testing.T) {
+	privateLogs(t)
+	missing, err := ReadLog("test")
+	require.NoError(t, err)
+	require.False(t, missing.Available)
+	for _, tc := range []struct {
+		command, stdout, stderr string
+	}{
+		{"printf 'hello 終'; printf warning >&2", "hello 終", "warning"},
+		{"true", "", ""},
+		{"printf '\\n=== Job Execution ===\\nTime: example\\n' >&2", "", "\n=== Job Execution ===\nTime: example\n"},
+	} {
+		_, err := NewJobLogger("test", tc.command).Run()
+		require.NoError(t, err)
+		got, err := ReadLog("test")
+		require.NoError(t, err)
+		require.True(t, got.Available)
+		require.NotNil(t, got.Run)
+		require.True(t, got.Run.Success)
+		require.False(t, got.Run.Started.IsZero())
+		require.Equal(t, tc.stdout, got.Stdout)
+		require.Equal(t, tc.stderr, got.Stderr)
+		for _, stream := range []string{"run", "stderr", "stdout"} {
+			info, err := os.Stat(filepath.Join(config.LogPath, "test."+stream+".log"))
+			require.NoError(t, err)
+			require.Equal(t, os.FileMode(0600), info.Mode().Perm())
+		}
+	}
+	t.Setenv("PATH", t.TempDir())
+	_, err = NewJobLogger("test", "true").Run()
+	require.Error(t, err)
+	got, err := ReadLog("test")
+	require.NoError(t, err)
+	require.NotNil(t, got.Run)
+	require.False(t, got.Run.Success)
+	require.NotEmpty(t, got.Run.Error)
+	_, ok := got.Run.ExitCode()
+	require.False(t, ok)
+}
+
+func TestLegacyTrailer(t *testing.T) {
+	privateLogs(t)
+	path := filepath.Join(config.LogPath, "test.stderr.log")
+	const trailer = "\n=== Job Execution ===\nTime: 2026-12-20T15:53:36-05:00\nDuration: 14.47975ms\nError: "
+	for _, message := range []string{"<nil>", "exit status 7"} {
+		raw := "warning\n" + trailer + message + "\n"
+		require.NoError(t, os.WriteFile(path, []byte(raw), 0600))
+		got, err := ReadLog("test")
+		require.NoError(t, err)
+		require.Equal(t, "warning\n", got.Stderr)
+		require.NotNil(t, got.Run)
+		require.Equal(t, message == "<nil>", got.Run.Success)
+		require.Equal(t, 14479750*time.Nanosecond, got.Run.Duration)
+		data, err := os.ReadFile(path)
+		require.NoError(t, err)
+		require.Equal(t, raw, string(data))
+	}
+	for _, raw := range []string{trailer, trailer + "<nil>\nmore\n", "unexpected output"} {
+		require.NoError(t, os.WriteFile(path, []byte(raw), 0600))
+		got, err := ReadLog("test")
+		require.NoError(t, err)
+		require.Nil(t, got.Run)
+		require.Equal(t, raw, got.Stderr)
+	}
+}
+
+func TestResultsRequireMatchingStreams(t *testing.T) {
+	privateLogs(t)
+	job := NewJobLogger("test", "echo current")
+	for _, stream := range []string{"stdout", "stderr", "run"} {
+		_, err := job.Run()
+		require.NoError(t, err)
+		require.NoError(t, os.Remove(filepath.Join(config.LogPath, "test."+stream+".log")))
+		got, err := ReadLog("test")
+		require.NoError(t, err)
+		require.Nil(t, got.Run)
+	}
+	_, err := job.Run()
+	require.NoError(t, err)
+	f, err := openLog("test", "stdout", os.O_WRONLY)
+	require.NoError(t, err)
+	require.NoError(t, syscall.Flock(int(f.Fd()), syscall.LOCK_EX))
+	got, err := ReadLog("test")
+	require.NoError(t, err)
+	require.True(t, got.Running)
+	require.Nil(t, got.Run)
+	require.NoError(t, f.Close())
+
+	old := time.Now().Add(-time.Hour)
+	require.NoError(t, os.Chtimes(filepath.Join(config.LogPath, "test.run.log"), old, old))
+	got, err = ReadLog("test")
+	require.NoError(t, err)
+	require.Nil(t, got.Run)
+	require.Equal(t, "current\n", got.Stdout)
+}
+
+func TestInvalidRunDetails(t *testing.T) {
+	privateLogs(t)
+	path := filepath.Join(config.LogPath, "test.run.log")
+	job := NewJobLogger("test", "echo previous")
+	_, err := job.Run()
+	require.NoError(t, err)
+	for _, raw := range []string{"", "{", `{"started":"2026-12-20T12:00:00Z","success":true}`, strings.Repeat("x", maxLogBytes+1)} {
+		require.NoError(t, os.WriteFile(path, []byte(raw), 0600))
+		got, err := ReadLog("test")
+		require.NoError(t, err)
+		require.Nil(t, got.Run)
+		require.Equal(t, "previous\n", got.Stdout)
+	}
+	require.NoError(t, os.Remove(path))
+	require.NoError(t, os.Symlink(job.LogPath(), path))
+	_, err = job.Run()
+	require.Error(t, err)
+	_, err = ReadLog("test")
+	require.Error(t, err)
+	data, err := os.ReadFile(job.LogPath())
+	require.NoError(t, err)
+	require.Equal(t, "previous\n", string(data))
 }

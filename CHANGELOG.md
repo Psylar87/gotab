@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## 0.2.2 — 2026-12-20
+
+### Changed
+
+- Job Logs shows the job name, result, local start time, duration and
+  available exit code. Long lines wrap and the output scrolls.
+- New manual runs keep execution details separate from raw output.
+  Existing v0.2.1 logs remain readable without conversion.
+
 ## 0.2.1 — 2026-12-19
 
 ### Fixed

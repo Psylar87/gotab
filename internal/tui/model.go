@@ -37,8 +37,7 @@ type Model struct {
 	reviewOffset int
 	reviewRows   []string
 
-	LogsContent string
-	LogJobID    string
+	logs logPanel
 
 	ConfirmMessage string
 	ConfirmAction  func() error
@@ -101,9 +100,16 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		} else {
 			m.InfoMsg = "Finished: " + msg.name
 		}
+		if m.CurrentView == ViewLogs && m.logs.id == msg.id {
+			m.CurrentView = ViewList
+			openSelectedJobLogs(m)
+		}
 	case tea.WindowSizeMsg:
 		m.Width = msg.Width
 		m.Height = msg.Height
+		if m.CurrentView == ViewLogs {
+			m.logs.layout(m.contentAreaSize())
+		}
 		if m.CurrentView == ViewChanges {
 			m.layoutReview()
 		}
@@ -134,7 +140,14 @@ func handleKeyPress(m *Model, key string) *Model {
 		m = handleConfirmKeyDown(m, key)
 	case ViewEnvironment:
 		m.updateEnvironment(key)
-	case ViewLogs, ViewHelp:
+	case ViewLogs:
+		if isEscKey(key) || key == "?" {
+			m.logs = logPanel{}
+			m.CurrentView = ViewList
+		} else {
+			m.logs.scroll(key)
+		}
+	case ViewHelp:
 		if isEscKey(key) || key == "?" {
 			m.CurrentView = ViewList
 		}

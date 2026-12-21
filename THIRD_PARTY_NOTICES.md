@@ -611,7 +611,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## golang.org/x/sys v0.38.0
+## golang.org/x/sys v0.51.0
 
 ```text
 Copyright 2009 The Go Authors.

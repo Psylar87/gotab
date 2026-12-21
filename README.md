@@ -9,7 +9,7 @@
 <p align="center">
   <a href="https://github.com/Psylar87/gotab/actions/workflows/ci.yml"><img src="https://github.com/Psylar87/gotab/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI status on main"></a>
   <a href="#installation"><img src="https://img.shields.io/badge/Homebrew-Install-fab387?logo=homebrew&amp;logoColor=white" alt="Install with Homebrew"></a>
-  <a href="go.mod"><img src="https://img.shields.io/badge/Go-1.25%2B-89dceb" alt="Go 1.25 or newer"></a>
+  <a href="go.mod"><img src="https://img.shields.io/badge/Go-1.26%2B-89dceb" alt="Go 1.26 or newer"></a>
   <img src="https://img.shields.io/badge/platform-macOS%20%7C%20Linux-b4befe" alt="macOS and Linux">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-a6e3a1" alt="MIT license"></a>
 </p>
@@ -122,8 +122,9 @@ Make sure `$HOME/.local/bin` is on your `PATH`. To uninstall, remove
 <details>
 <summary>Install with Go</summary>
 
-With Go 1.25 or newer, make sure your Go binary directory is on your
-`PATH` (usually `~/go/bin`), then run:
+Use Go 1.26 or newer. The v0.2.2 release also builds with Go 1.25.
+Make sure your Go binary directory is on your `PATH` (usually `~/go/bin`),
+then run:
 
 ```bash
 go install github.com/Psylar87/gotab/cmd/gotab@latest
@@ -134,7 +135,7 @@ go install github.com/Psylar87/gotab/cmd/gotab@latest
 <details>
 <summary>Build from source</summary>
 
-With Git and Go 1.25 or newer installed, run:
+With Git and Go 1.26 or newer installed, run:
 
 ```bash
 git clone https://github.com/Psylar87/gotab.git

@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Building from source now requires Go 1.26 or newer after updating
+  `golang.org/x/sys` to v0.51.0.
+
 ## 0.2.2 — 2026-12-20
 
 ### Changed

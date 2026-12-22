@@ -35,18 +35,6 @@ keeps running your jobs even if you close or uninstall gotab.
   Still images: <a href="assets/dashboard.png">Dashboard</a> · <a href="assets/schedule.png">Schedule builder</a>
 </p>
 
-## Documentation
-
-Visit the [official gotab website](https://psylar87.github.io/) to search the
-documentation, explore scheduling examples, or see what's new in the
-[changelog](https://psylar87.github.io/changelog/).
-
-- [Getting started](https://psylar87.github.io/docs/) — Try a schedule change without saving it.
-- [Installation](https://psylar87.github.io/docs/installation/) — Install, update, or uninstall gotab.
-- [Keyboard shortcuts](https://psylar87.github.io/docs/shortcuts/) — Find the keys for each screen.
-- [Schedules](https://psylar87.github.io/docs/schedules/) — Build a schedule or read a cron expression.
-- [Troubleshooting](https://psylar87.github.io/docs/troubleshooting/) — Check why a job didn't run.
-
 ## Installation
 
 You'll need macOS or Linux with `crontab` on your `PATH`. System cron
@@ -385,6 +373,18 @@ Review it with `u` and copy out any edits you want to keep before confirming
 a reload with `i`. Reapply those edits to the updated crontab.
 
 </details>
+
+## Documentation
+
+Visit the [official gotab website](https://psylar87.github.io/) to search the
+documentation, explore scheduling examples, or see what's new in the
+[changelog](https://psylar87.github.io/changelog/).
+
+- [Getting started](https://psylar87.github.io/docs/) — Try a schedule change without saving it.
+- [Installation](https://psylar87.github.io/docs/installation/) — Install, update, or uninstall gotab.
+- [Keyboard shortcuts](https://psylar87.github.io/docs/shortcuts/) — Find the keys for each screen.
+- [Schedules](https://psylar87.github.io/docs/schedules/) — Build a schedule or read a cron expression.
+- [Troubleshooting](https://psylar87.github.io/docs/troubleshooting/) — Check why a job didn't run.
 
 ## Contributing
 

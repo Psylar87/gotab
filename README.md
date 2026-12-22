@@ -15,6 +15,8 @@
 </p>
 
 <p align="center">
+  <a href="https://psylar87.github.io/">Website</a> ·
+  <a href="https://psylar87.github.io/docs/">Documentation</a> ·
   <a href="#installation">Install</a> ·
   <a href="#quick-start">Quick start</a> ·
   <a href="#keyboard-shortcuts">Shortcuts</a> ·

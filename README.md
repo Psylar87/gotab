@@ -16,7 +16,6 @@
 </p>
 
 <p align="center">
-  <a href="https://psylar87.github.io/">Official Website</a> ·
   <a href="https://psylar87.github.io/docs/">Documentation</a> ·
   <a href="#installation">Install</a> ·
   <a href="#quick-start">Quick start</a> ·
@@ -376,6 +375,9 @@ a reload with `i`. Reapply those edits to the updated crontab.
 
 ## Documentation
 
+<details>
+<summary>Official website and guides</summary>
+
 Visit the [official gotab website](https://psylar87.github.io/) to search the
 documentation, explore scheduling examples, or see what's new in the
 [changelog](https://psylar87.github.io/changelog/).
@@ -385,6 +387,8 @@ documentation, explore scheduling examples, or see what's new in the
 - [Keyboard shortcuts](https://psylar87.github.io/docs/shortcuts/) — Find the keys for each screen.
 - [Schedules](https://psylar87.github.io/docs/schedules/) — Build a schedule or read a cron expression.
 - [Troubleshooting](https://psylar87.github.io/docs/troubleshooting/) — Check why a job didn't run.
+
+</details>
 
 ## Contributing
 

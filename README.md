@@ -9,13 +9,14 @@
 <p align="center">
   <a href="https://github.com/Psylar87/gotab/actions/workflows/ci.yml"><img src="https://github.com/Psylar87/gotab/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI status on main"></a>
   <a href="#installation"><img src="https://img.shields.io/badge/Homebrew-Install-fab387?logo=homebrew&amp;logoColor=white" alt="Install with Homebrew"></a>
+  <a href="https://psylar87.github.io/docs/"><img src="https://img.shields.io/badge/Documentation-Read-cba6f7" alt="Read the gotab documentation"></a>
   <a href="go.mod"><img src="https://img.shields.io/badge/Go-1.26%2B-89dceb" alt="Go 1.26 or newer"></a>
   <img src="https://img.shields.io/badge/platform-macOS%20%7C%20Linux-b4befe" alt="macOS and Linux">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-a6e3a1" alt="MIT license"></a>
 </p>
 
 <p align="center">
-  <a href="https://psylar87.github.io/">Website</a> ·
+  <a href="https://psylar87.github.io/">Official Website</a> ·
   <a href="https://psylar87.github.io/docs/">Documentation</a> ·
   <a href="#installation">Install</a> ·
   <a href="#quick-start">Quick start</a> ·
@@ -33,6 +34,18 @@ keeps running your jobs even if you close or uninstall gotab.
   <br>
   Still images: <a href="assets/dashboard.png">Dashboard</a> · <a href="assets/schedule.png">Schedule builder</a>
 </p>
+
+## Documentation
+
+Visit the [official gotab website](https://psylar87.github.io/) to search the
+documentation, explore scheduling examples, or see what's new in the
+[changelog](https://psylar87.github.io/changelog/).
+
+- [Getting started](https://psylar87.github.io/docs/) — Try a schedule change without saving it.
+- [Installation](https://psylar87.github.io/docs/installation/) — Install, update, or uninstall gotab.
+- [Keyboard shortcuts](https://psylar87.github.io/docs/shortcuts/) — Find the keys for each screen.
+- [Schedules](https://psylar87.github.io/docs/schedules/) — Build a schedule or read a cron expression.
+- [Troubleshooting](https://psylar87.github.io/docs/troubleshooting/) — Check why a job didn't run.
 
 ## Installation
 

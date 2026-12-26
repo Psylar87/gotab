@@ -37,17 +37,25 @@ golangci-lint run
 go build -o gotab ./cmd/gotab
 ```
 
-CI runs race tests and a short crontab preservation fuzz test on macOS and
+CI runs race tests and short crontab preservation and PATH parsing fuzz tests on macOS and
 Linux. It also cross-compiles the CLI for both OSes on amd64 and arm64.
 For longer local fuzzing and a 2,000-job performance baseline, run:
 
 ```bash
 go test ./internal/cron -run '^$' -fuzz '^FuzzDocumentRoundTrip$' -fuzztime=1m
+go test ./internal/pathlist -run '^$' -fuzz '^FuzzParse$' -fuzztime=1m
 go test ./internal/cron -run '^$' -bench '^BenchmarkLargeDocument$' -benchmem
 ```
 
 The system-backend tests put a fake `crontab` alone on `PATH` and write
 tables and backups under temporary directories.
+
+Use `internal/pathlist.Parse` for manual input with an explicit home directory.
+Use `pathlist.Check` on the ordered absolute directories after edits. Keep
+existing crontab text separate: never normalize existing declarations on load.
+`Check` reports warnings and duplicate positions without removing entries. Its
+result is a PATH value, not a quoted shell argument. Recheck before installation
+because directory permissions and symlinks can change.
 
 ## Code Style
 

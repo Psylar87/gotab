@@ -36,7 +36,7 @@ Options:
 
 Shortcuts:
   ?              Show keyboard shortcuts
-  t              Preview and apply a theme for this session
+  t              Preview and save a theme
   u              Review pending changes
   s              Save changes with confirmation
 
@@ -68,7 +68,7 @@ func main() {
 		fmt.Fprintf(os.Stderr, "Failed to open crontab: %q\n", err)
 		os.Exit(1)
 	}
-	model := tui.NewModel(editor)
+	model := tui.NewModelWithPreferences(editor, config.DataPath)
 
 	p := tea.NewProgram(model, tea.WithAltScreen())
 	if _, err := p.Run(); err != nil {

@@ -2,11 +2,56 @@ package tui
 
 import (
 	"fmt"
+	"os"
 	"strings"
 
+	"github.com/Psylar87/gotab/internal/config"
+	"github.com/Psylar87/gotab/internal/cron"
 	"github.com/charmbracelet/lipgloss"
 	"github.com/muesli/termenv"
 )
+
+// NewModelWithPreferences enables persistence only for an explicit data directory.
+// NO_COLOR is handled by the renderer independently of theme selection.
+func NewModelWithPreferences(editor *cron.Editor, dir string) *Model {
+	m := NewModel(editor)
+	m.preferenceDir = dir
+	if override := os.Getenv("GOTAB_THEME"); override != "" {
+		entry := themeByID(override)
+		if entry.id == override {
+			m.themeOverride = true
+			m.themeID = entry.id
+			m.applyTheme(entry.palette)
+			return m
+		}
+		m.themeWarning = "Unknown GOTAB_THEME; ignoring override"
+	}
+	id, err := config.LoadTheme(dir)
+	if err != nil {
+		m.themeWarning = "Using Mocha: " + err.Error()
+	} else if id != "" {
+		entry := themeByID(id)
+		if entry.id != id {
+			m.themeWarning = "Unknown theme in config.json; using Mocha"
+		}
+		m.themeID = entry.id
+		m.applyTheme(entry.palette)
+	}
+	return m
+}
+
+func (m *Model) saveTheme() {
+	m.themeWarning = ""
+	if m.themeOverride {
+		m.InfoMsg = "Theme applied for this session only (GOTAB_THEME)"
+		return
+	}
+	if m.preferenceDir != "" {
+		if err := config.SaveTheme(m.preferenceDir, m.themeID); err != nil {
+			m.themeWarning = "Theme not saved: " + err.Error()
+		}
+	}
+}
 
 func (m *Model) openThemes() {
 	m.CurrentView = ViewThemes
@@ -27,6 +72,7 @@ func (m *Model) updateThemes(key string) {
 		m.themeCursor = (m.themeCursor + 1) % len(entries)
 	case "enter":
 		m.themeID = entries[m.themeCursor].id
+		m.saveTheme()
 		m.CurrentView = ViewList
 		return
 	case "esc", "escape":
@@ -43,6 +89,9 @@ func (m *Model) renderThemes(w, h int) (string, string) {
 	entries := builtinThemes()
 	s := m.styles
 	title := "Themes"
+	if m.themeOverride {
+		title += " (session)"
+	}
 	visible := min(len(entries), h-1)
 	start := min(max(0, m.themeCursor-visible/2), len(entries)-visible)
 	if visible < len(entries) {

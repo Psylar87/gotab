@@ -57,6 +57,8 @@ func (m *Model) renderList() string {
 	footer := []string{s.dashboardShortcuts(w, selected)}
 	if m.ErrMsg != "" {
 		footer = append([]string{s.failure.Render(truncateToWidth("Error: "+terminalText(m.ErrMsg), w))}, footer...)
+	} else if m.themeWarning != "" {
+		footer = append([]string{s.warning.Render(truncateToWidth(terminalText(m.themeWarning), w))}, footer...)
 	} else if m.InfoMsg != "" {
 		footer = append([]string{s.success.Render(truncateToWidth(terminalText(m.InfoMsg), w))}, footer...)
 	}

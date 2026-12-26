@@ -187,14 +187,14 @@ the dashboard, even if it isn't shown in the footer.
 | `b` | Back up the installed crontab |
 | `e` | Inspect the selected job's environment |
 | `r` / `l` | Run now / view manual run logs |
-| `t` | Preview and apply a theme for this session |
+| `t` | Preview and save a theme |
 | `?` | Show keyboard shortcuts |
 | `q` / `Ctrl+C` | Quit after confirmation |
 
 In **Themes**, use `↑`/`↓` or `k`/`j` to preview colors. `▸` marks the
-preview and `✓` marks the applied theme. Press `Enter` to apply or `Esc`
+preview and `✓` marks the applied theme. Press `Enter` to apply and save or `Esc`
 to cancel. Navigation wraps: press `↑` from Catppuccin Mocha (the default)
-to preview Terminal Native. Restarting gotab restores Mocha.
+to preview Terminal Native. Saving a theme never installs a crontab.
 
 In **Job Logs**, `↑`/`↓` or `k`/`j` scroll one line, `PgUp`/`PgDn` move
 one page, and `Home`/`End` jump to the first or last available line.
@@ -274,7 +274,9 @@ When editing with `crontab -e`, move the header together with its job.
 
 | Variable | Purpose | Default |
 |---|---|---|
-| `GOTAB_HOME` | Directory for backups and manual run logs | `~/.gotab/` |
+| `GOTAB_HOME` | Directory for preferences, backups and manual run logs | `~/.gotab/` |
+| `GOTAB_THEME` | Temporary theme ID, e.g. `GOTAB_THEME=nord gotab` | Saved theme or Catppuccin Mocha |
+| `NO_COLOR` | Any nonempty value disables color, including overrides | Unset |
 | `GOTAB_CRON_TZ` | Honor `CRON_TZ` in previews (`1` or `0`) | Platform-dependent |
 
 `backups/` holds plain-text `*.crontab` snapshots and `logs/` holds output
@@ -287,7 +289,23 @@ With `GOTAB_HOME` unset or empty, gotab removes group and other access
 from `~/.gotab`, `~/.gotab/backups` and `~/.gotab/logs` at startup if
 you own them and already have full access. This fixes older `0755`
 directories without changing the files inside. With an explicit
-`GOTAB_HOME`, gotab leaves existing permissions alone.
+`GOTAB_HOME`, gotab leaves existing directory permissions alone.
+
+When you apply a theme, gotab saves it in `config.json` inside the data
+directory, for example `{"theme":"terminal-native"}`. Previewing or canceling
+doesn't create a file. A valid `GOTAB_THEME` overrides the saved theme and
+keeps changes temporary until you exit. Unknown overrides are ignored with
+a warning. `NO_COLOR` affects rendering only.
+
+Theme IDs: `catppuccin-mocha`, `catppuccin-macchiato`, `catppuccin-frappe`,
+`catppuccin-latte`, `tokyo-night`, `dracula`, `nord`, `gruvbox-dark` and
+`terminal-native`.
+
+gotab writes `config.json` atomically with mode `0600` and preserves other
+JSON fields. It removes excess permissions from your own regular file,
+respects read-only files and rejects links, other owners and files larger
+than 64 KiB. If the file is invalid or inaccessible, gotab warns you and
+leaves its contents intact. You can still change themes for the session.
 
 Each manual run replaces that job's previous stdout and stderr logs.
 gotab stores the start time, duration and result separately in a private

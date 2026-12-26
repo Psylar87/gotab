@@ -27,6 +27,9 @@ type Model struct {
 	styles        *styles
 	themeID       string
 	themeCursor   int
+	preferenceDir string
+	themeOverride bool
+	themeWarning  string
 	helpOffset    int
 	editor        *cron.Editor
 	Jobs          []*cron.CronJob
@@ -100,6 +103,7 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		openingPanel := m.CurrentView == ViewList && (msg.String() == "t" || msg.String() == "?")
 		if m.CurrentView != ViewThemes && m.CurrentView != ViewHelp && !openingPanel {
 			m.ErrMsg, m.InfoMsg = "", ""
+			m.themeWarning = ""
 		}
 		if m.CurrentView == ViewList && msg.String() == "r" {
 			return m, runSelectedJob(m)

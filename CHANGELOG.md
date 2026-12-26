@@ -9,9 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- Press `t` on the dashboard to preview and apply one of nine themes for the
-  current session: four Catppuccin variants, Tokyo Night, Dracula, Nord,
+- Press `t` on the dashboard to preview and save one of nine themes:
+  four Catppuccin variants, Tokyo Night, Dracula, Nord,
   Gruvbox Dark and Terminal Native. Catppuccin Mocha remains the default.
+- Theme preferences persist in a private `config.json` under `GOTAB_HOME`
+  (default `~/.gotab`). Set `GOTAB_THEME` for a temporary override.
 
 ### Fixed
 

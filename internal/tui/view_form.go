@@ -118,7 +118,7 @@ func (m *Model) scheduleRows(w, h int) []string {
 	if p.Frequency == cron.Hourly {
 		return append(rows, m.formLabel("Minute", f.active == minute)+mins)
 	}
-	clock := value(hour, fmt.Sprintf("%02d", p.Hour)) + " : " + mins
+	clock := value(hour, fmt.Sprintf("%02d", p.Hour)) + ":" + mins
 	label := "Time"
 	switch f.active {
 	case hour:
@@ -193,29 +193,30 @@ func (m *Model) previewRows(w, room int) []string {
 
 func (m *Model) formKeys(w int) string {
 	key := m.styles.key.Render
-	hint := key("Shift+Tab") + " Previous"
+	hints := []string{key("Shift+Tab") + " Previous"}
 	switch m.form.active {
 	case frequency:
-		hint = key("←→") + " Frequency"
+		hints = []string{key("←→") + " Frequency"}
 	case weekday:
-		hint = key("↑↓") + " Change day"
+		hints = []string{key("↑↓") + " Change day"}
 	case monthDay, hour, minute:
-		hint = key("↑↓") + " Change   " + key("0–9") + " Type"
+		hints = []string{key("↑↓") + " Change", key("0–9") + " Type"}
 	}
-	end := key("Enter") + " Save   " + key("Esc") + " Cancel"
-	start := key("Tab") + " Next   "
-	if line := start + hint + "   " + end; lipgloss.Width(line) <= w {
-		return line
+	next, save, cancel := key("Tab")+" Next", key("Enter")+" Save", key("Esc")+" Cancel"
+	items := append([]string{next}, hints...)
+	items = append(items, save, cancel)
+	if lipgloss.Width(strings.Join(items, "   ")) <= w {
+		return spreadShortcuts(w, items)
 	}
 	if m.form.active >= frequency && w >= 31 {
 		arrows := "↑↓"
 		if m.form.active == frequency {
 			arrows = "←→"
 		}
-		return key(arrows) + " " + key("Tab") + "  " + end
+		return spreadShortcuts(w, []string{key(arrows), key("Tab"), save, cancel})
 	}
-	if lipgloss.Width(start+end) <= w {
-		return start + end
+	if compact := []string{next, save, cancel}; lipgloss.Width(strings.Join(compact, "   ")) <= w {
+		return spreadShortcuts(w, compact)
 	}
-	return key("Tab") + " " + key("Enter") + " Save " + key("Esc") + " Back"
+	return spreadShortcuts(w, []string{key("Tab"), save, key("Esc") + " Back"})
 }

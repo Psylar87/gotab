@@ -29,20 +29,31 @@ func (s *styles) dashboardShortcuts(w int, selected *cron.CronJob) string {
 		if width > w {
 			continue
 		}
-		var row strings.Builder
-		extra := w - width
 		for i, item := range items {
 			key, label, _ := strings.Cut(item, " ")
-			row.WriteString(s.key.Render(key) + " " + s.secondary.Render(label))
-			if i < len(items)-1 {
-				gap := extra / (len(items) - 1 - i)
-				extra -= gap
-				row.WriteString(strings.Repeat(" ", gap+1))
-			}
+			items[i] = s.key.Render(key) + " " + s.secondary.Render(label)
 		}
-		return row.String()
+		return spreadShortcuts(w, items)
 	}
 	return ""
+}
+
+// Distribute spare cells between shortcuts, keeping the outer keys aligned.
+func spreadShortcuts(w int, items []string) string {
+	space := w
+	for _, item := range items {
+		space -= lipgloss.Width(item)
+	}
+	var row strings.Builder
+	for i, item := range items {
+		if i > 0 {
+			gap := max(1, space/(len(items)-i))
+			row.WriteString(strings.Repeat(" ", gap))
+			space -= gap
+		}
+		row.WriteString(item)
+	}
+	return row.String()
 }
 
 func (m *Model) renderHelp(w, h int) string {

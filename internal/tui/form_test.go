@@ -1,6 +1,7 @@
 package tui
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/Psylar87/gotab/internal/cron"
@@ -132,4 +133,30 @@ func TestFormLayoutAndFocus(t *testing.T) {
 	press(m, tea.KeyEnter)
 	require.Equal(t, commandText, m.Jobs[0].Command)
 	require.Equal(t, "30 9 1 * *", m.Jobs[0].Schedule)
+}
+
+func TestFormClockAndFooter(t *testing.T) {
+	editor, err := cron.Open(&testTable{text: "30 9 * * 1 echo sample\n"}, func(string) error { return nil })
+	require.NoError(t, err)
+	m := sizedModel(editor)
+	m.styles = newStyles(colorRenderer(), mocha())
+	press(m, tea.KeyEnter)
+	w, h := m.contentAreaSize()
+	require.Equal(t, 66, w)
+	for _, id := range m.form.fields() {
+		m.form.focus(id)
+		rows := m.scheduleRows(w, h)
+		clock := rows[len(rows)-1]
+		require.True(t, strings.HasSuffix(ansi.Strip(clock), "09:30"))
+		active := m.styles.selection.Bold(true).Underline(true)
+		require.Equal(t, id == hour, strings.Contains(clock, active.Render("09")))
+		require.Equal(t, id == minute, strings.Contains(clock, active.Render("30")))
+		for width := 24; width <= w; width++ {
+			footer := ansi.Strip(m.formKeys(width))
+			require.Equal(t, width, lipgloss.Width(footer))
+			require.Contains(t, footer, "Enter Save")
+			require.Equal(t, footer, strings.TrimSpace(footer))
+		}
+	}
+	require.Equal(t, "a   b    c", spreadShortcuts(10, []string{"a", "b", "c"}))
 }

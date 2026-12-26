@@ -134,6 +134,9 @@ func generate() ([]byte, error) {
 	if err := section(&out, "[Unicode data](https://www.unicode.org/license.txt)", "scripts/Unicode.txt"); err != nil {
 		return nil, err
 	}
+	if err := section(&out, "Theme palettes", "scripts/themes.txt"); err != nil {
+		return nil, err
+	}
 	deps, err := modules()
 	if err != nil {
 		return nil, err

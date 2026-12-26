@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Built-in palettes for Terminal Native, four Catppuccin variants, Tokyo Night,
+  Dracula, Nord and Gruvbox Dark. Theme selection is still in development;
+  Catppuccin Mocha remains the default.
+
 ### Fixed
 
 - Keep the dashboard and other panels on a consistent background after

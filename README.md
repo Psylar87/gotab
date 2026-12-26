@@ -405,6 +405,9 @@ to report a vulnerability privately.
 <details>
 <summary><strong>Acknowledgments</strong></summary>
 
+gotab adapts colors from Catppuccin, Tokyo Night, Dracula, Nord and Gruvbox.
+See the [palette credits and licenses](THIRD_PARTY_NOTICES.md#theme-palettes).
+
 The gotab logo is an AI-generated interpretation of the
 [Go Gopher](https://go.dev/doc/gopher/), created by Renée French.
 The original artwork is licensed under

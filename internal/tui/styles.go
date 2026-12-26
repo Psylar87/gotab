@@ -16,24 +16,6 @@ type theme struct {
 	accent, selection, pending, name lipgloss.Color
 }
 
-func mocha() theme {
-	return theme{
-		// Automatic conversion picks 232 (nearly black) for Mocha.
-		background: lipgloss.CompleteColor{TrueColor: "#1e1e2e", ANSI256: "235", ANSI: "0"},
-		text:       "#cdd6f4",
-		secondary:  "#bac2de",
-		border:     "#7f849c",
-		success:    "#a6e3a1",
-		failure:    "#f38ba8",
-		info:       "#74c7ec",
-		warning:    "#f9e2af",
-		accent:     "#cba6f7",
-		selection:  "#74c7ec",
-		pending:    "#fab387",
-		name:       "#b4befe",
-	}
-}
-
 // Build once per theme change. All screens use the same model-local styles.
 type styles struct {
 	renderer                        *lipgloss.Renderer

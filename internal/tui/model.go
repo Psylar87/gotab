@@ -51,7 +51,7 @@ type Model struct {
 
 func NewModel(editor *cron.Editor) *Model {
 	return &Model{
-		styles:        newStyles(lipgloss.DefaultRenderer(), mocha()),
+		styles:        newStyles(lipgloss.DefaultRenderer(), themeByID(defaultThemeID).palette),
 		editor:        editor,
 		Jobs:          editor.Jobs(),
 		changes:       editor.Changes(),

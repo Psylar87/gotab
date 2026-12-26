@@ -100,7 +100,8 @@ The generator reads Go's license and module-level license files for the four
 release targets. Check new dependencies for additional notices in subdirectories
 or generated data. Keep the targets in sync with `.goreleaser.yaml` and review
 `scripts/Unicode.txt` against <https://www.unicode.org/license.txt> when
-updating Unicode data. CI runs `go run ./scripts/notices --check`.
+updating Unicode data. Keep `scripts/themes.txt` in sync with the palette
+sources and their licenses. CI runs `go run ./scripts/notices --check`.
 
 Use GoReleaser 2.20.6 to match the release workflow. On macOS, Homebrew
 provides the `goreleaser` formula. To test packaging without a tag or upload:

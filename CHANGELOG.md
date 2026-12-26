@@ -20,7 +20,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- Dashboard shortcuts now fit on one line. Press `?` for a grouped,
+- Dashboard shortcuts now fit on one line, with Logs beside Run when
+  space allows. Press `?` for a grouped,
   read-only reference that scrolls in short terminals.
 - Building from source now requires Go 1.26 or newer after updating
   `golang.org/x/sys` to v0.51.0.

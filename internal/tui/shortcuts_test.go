@@ -19,18 +19,18 @@ func TestDashboardShortcutWidths(t *testing.T) {
 			require.Equal(t, w, lipgloss.Width(row))
 			require.NotContains(t, row, "\n")
 			plain := ansi.Strip(row)
+			require.NotContains(t, plain, "Themes")
 			for _, item := range []string{"n New", "? More", "q Quit"} {
 				require.Contains(t, plain, item)
 			}
 			if job == nil {
 				require.NotContains(t, plain, "Edit")
 				require.NotContains(t, plain, "Run")
+				require.NotContains(t, plain, "Logs")
 			} else if w >= 74 {
 				require.Contains(t, plain, "↑↓ Move")
 				require.Contains(t, plain, "Enter Edit")
-				require.Contains(t, plain, "r Run")
-				require.Contains(t, plain, "t Themes")
-				require.Contains(t, plain, "s Save")
+				require.Contains(t, strings.Join(strings.Fields(plain), " "), "r Run l Logs s Save")
 			}
 		}
 	}

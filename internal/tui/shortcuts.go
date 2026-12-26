@@ -16,12 +16,11 @@ func (s *styles) dashboardShortcuts(w int, selected *cron.CronJob) string {
 			action = "Space Resume"
 		}
 		layouts = append(layouts,
-			[]string{"↑↓ Move", "n New", "Enter Edit", action, "r Run", "s Save", "t Themes", "? More", "q Quit"},
+			[]string{"↑↓ Move", "n New", "Enter Edit", action, "r Run", "l Logs", "s Save", "? More", "q Quit"},
 			[]string{"↑↓ Move", "n New", "Enter Edit", action, "s Save", "? More", "q Quit"},
 			[]string{"n New", "Enter Edit", "s Save", "? More", "q Quit"})
 	}
 	layouts = append(layouts,
-		[]string{"n New", "s Save", "t Themes", "? More", "q Quit"},
 		[]string{"n New", "s Save", "? More", "q Quit"},
 		[]string{"n New", "? More", "q Quit"})
 

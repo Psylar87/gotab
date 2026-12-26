@@ -78,8 +78,9 @@ func TestThemeSelectorLayout(t *testing.T) {
 	require.NoError(t, err)
 	m := sizedModel(editor)
 	m.styles = newStyles(colorRenderer(), mocha())
-	require.Contains(t, m.View(), "Themes")
+	require.NotContains(t, m.View(), "Themes")
 	m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune("t")})
+	require.Equal(t, ViewThemes, m.CurrentView)
 	for _, profile := range []termenv.Profile{termenv.TrueColor, termenv.ANSI256, termenv.Ascii} {
 		m.styles.renderer.SetColorProfile(profile)
 		for _, width := range []int{30, 36, 48, 49, 80} {

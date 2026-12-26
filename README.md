@@ -169,6 +169,11 @@ Run `gotab --help` for a quick guide or `gotab --version` to check the build.
 
 ## Keyboard shortcuts
 
+The dashboard shows common shortcuts on one line. Press `?` (**More**) for
+the full dashboard reference. Scroll with `↑`/`↓` or `k`/`j` when space is
+limited. Press `Esc` or `?` to return, then use any shortcut directly on
+the dashboard, even if it isn't shown in the footer.
+
 | Dashboard key | Action |
 |---|---|
 | `↑` / `↓` or `k` / `j` | Select a job |

@@ -27,6 +27,7 @@ type Model struct {
 	styles        *styles
 	themeID       string
 	themeCursor   int
+	helpOffset    int
 	editor        *cron.Editor
 	Jobs          []*cron.CronJob
 	SelectedIndex int
@@ -95,9 +96,9 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	}
 	switch msg := msg.(type) {
 	case tea.KeyMsg:
-		// Keep dashboard notifications, including runs that finish during preview.
-		openingThemes := m.CurrentView == ViewList && msg.String() == "t"
-		if m.CurrentView != ViewThemes && !openingThemes {
+		// Keep run notifications while consulting shortcuts or previewing themes.
+		openingPanel := m.CurrentView == ViewList && (msg.String() == "t" || msg.String() == "?")
+		if m.CurrentView != ViewThemes && m.CurrentView != ViewHelp && !openingPanel {
 			m.ErrMsg, m.InfoMsg = "", ""
 		}
 		if m.CurrentView == ViewList && msg.String() == "r" {
@@ -161,8 +162,13 @@ func handleKeyPress(m *Model, key string) *Model {
 			m.logs.scroll(key)
 		}
 	case ViewHelp:
-		if isEscKey(key) || key == "?" {
+		switch key {
+		case "esc", "escape", "?":
 			m.CurrentView = ViewList
+		case "down", "j":
+			m.helpOffset++
+		case "up", "k":
+			m.helpOffset = max(0, m.helpOffset-1)
 		}
 	default:
 		m = handleListKeyDown(m, key)

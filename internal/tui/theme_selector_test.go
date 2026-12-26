@@ -25,7 +25,7 @@ func TestThemeSelectorSession(t *testing.T) {
 		require.Nil(t, cmd)
 	}
 	key("?")
-	require.Contains(t, m.View(), "Themes")
+	require.Contains(t, m.View(), "Change theme")
 	press(m, tea.KeyEsc)
 	m.SelectedIndex = 20
 	press(m, tea.KeySpace)

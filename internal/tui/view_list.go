@@ -8,50 +8,6 @@ import (
 	"github.com/charmbracelet/lipgloss"
 )
 
-var appKeys = []string{"s Save", "i Reload", "b Backup", "l Logs", "t Themes", "? Help", "q Quit"}
-
-func jobKeys(action string) []string {
-	return []string{"n New", "Enter Edit", "d Delete", "Space " + action, "r Run", "e Environment"}
-}
-
-func (s *styles) shortcutRows(w, h int, selected *cron.CronJob) []string {
-	action := "Pause"
-	if selected != nil && selected.Stopped {
-		action = "Resume"
-	}
-	groups := [][]string{jobKeys(action), appKeys}
-	if selected == nil {
-		groups = [][]string{{"n New", "s Save", "i Reload", "b Backup", "t Themes", "? Help", "q Quit"}}
-	}
-	var lines []string
-	for _, group := range groups {
-		var items []string
-		for _, item := range group {
-			key, label, _ := strings.Cut(item, " ")
-			items = append(items, s.key.Render(key)+" "+s.secondary.Render(label))
-		}
-		lines = append(lines, wrapSegments(items, "   ", w)...)
-	}
-	if len(lines) > 3 || h < 14 {
-		keys := s.key.Render("n") + " New   "
-		if w >= 34 {
-			keys += s.key.Render("t") + " Themes   "
-		}
-		return []string{keys + s.key.Render("?") + " Help   " + s.key.Render("q") + " Quit"}
-	}
-	return lines
-}
-
-func (s *styles) renderHelp() string {
-	lines := []string{"↑/↓ or j/k   Navigate jobs"}
-	for _, item := range append(append(jobKeys("Pause/Resume"), appKeys...), "u Review changes") {
-		key, action, _ := strings.Cut(item, " ")
-		lines = append(lines, s.key.Render(fitToWidth(key, 11))+action)
-	}
-	lines = append(lines, "", "Tab   Next field   Shift+Tab   Previous", "↑/↓   Change preset, day or time", "Esc   Back")
-	return strings.Join(lines, "\n")
-}
-
 func (m *Model) renderList() string {
 	s := m.styles
 	w, h := m.contentAreaSize()
@@ -98,7 +54,7 @@ func (m *Model) renderList() string {
 		top = append(top, s.failure.Render(truncateToWidth("Check failed: "+terminalText(m.external.readErr.Error()), w)))
 	}
 	selected := m.GetSelectedJob()
-	footer := s.shortcutRows(w, h, selected)
+	footer := []string{s.dashboardShortcuts(w, selected)}
 	if m.ErrMsg != "" {
 		footer = append([]string{s.failure.Render(truncateToWidth("Error: "+terminalText(m.ErrMsg), w))}, footer...)
 	} else if m.InfoMsg != "" {

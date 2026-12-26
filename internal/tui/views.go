@@ -45,7 +45,7 @@ func (m *Model) panel() (title, body string, visible bool) {
 	case ViewConflict:
 		title, body = "External Changes", m.renderConflict()
 	case ViewHelp:
-		title, body = "Keyboard Shortcuts", m.styles.renderHelp()
+		title, body = "Keyboard Shortcuts", m.renderHelp(w, h)
 	case ViewThemes:
 		title, body = m.renderThemes(w, h)
 	case ViewEnvironment:

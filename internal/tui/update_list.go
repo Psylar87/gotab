@@ -20,6 +20,7 @@ func handleListKeyDown(m *Model, key string) *Model {
 	case "n":
 		m.beginForm(nil)
 	case "?":
+		m.helpOffset = 0
 		m.CurrentView = ViewHelp
 	case "t":
 		m.openThemes()

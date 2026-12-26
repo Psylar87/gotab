@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/Psylar87/gotab/internal/cron"
+	"github.com/Psylar87/gotab/internal/pathlist"
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
 	"github.com/charmbracelet/x/ansi"
@@ -159,6 +160,46 @@ func TestPathBatchReviewAndResize(t *testing.T) {
 	pathKeysTest(t, m, tea.KeyEnter, tea.KeyCtrlU, "~/first:~/second", tea.KeyEnter)
 	require.Contains(t, m.paths.problem, "one directory")
 	require.Equal(t, want, m.paths.draft.Value)
+}
+
+func TestPathListDetails(t *testing.T) {
+	m, home := pathFixture(t, false)
+	require.NoError(t, os.Chmod(home+"/first", 0775))
+	dirs := []string{home + "/first", home + "/second", home + "/missing", home + "/second", home, home}
+	p, err := newPathManager(home, dirs)
+	require.NoError(t, err)
+	body := ansi.Strip(p.renderList(m.styles, 72, 20))
+	require.Contains(t, body, "Directories are searched from top to bottom.")
+	require.Contains(t, body, "0775 (rwxrwxr-x)")
+	require.Contains(t, body, "6 directories")
+	require.Contains(t, strings.Join(strings.Fields(body), " "), "6 "+truncateToWidth(home, 45))
+	require.Equal(t, 1, strings.Count(body, "1 of 6"))
+	require.Equal(t, "Unavailable", pathPermissions(p.draft.Entries[2]))
+	mode := uint32(03750)
+	require.Equal(t, "3750 (rwxr-s--T)", pathPermissions(pathlist.Entry{Permissions: &mode}))
+
+	entry := pathlist.Entry{Dir: "/tools/bin", Warnings: []pathlist.Warning{
+		{Path: "/tools/bin", Reason: pathlist.GroupWritable},
+		{Path: "/tools", Reason: pathlist.ForeignOwner},
+	}}
+	require.Equal(t, []string{"Group-writable directory", "Owned by another user: /tools"}, pathWarnings(entry))
+	require.Equal(t, "1 directory · 2 warnings", pathSummary([]pathlist.Entry{entry}, 72))
+	require.Equal(t, "2 directories · 1 warning", pathSummary([]pathlist.Entry{{}, {DuplicateOf: 1}}, 72))
+	for w := 36; w <= 72; w++ {
+		rows := pathFooter(m.styles, w)
+		for _, row := range rows {
+			require.Equal(t, w, lipgloss.Width(row))
+		}
+		if w >= 48 {
+			for _, keys := range [][2]string{{"a Add", "v Preview"}, {"Enter Edit", "? Help"}, {"d Remove", "Esc Back"}} {
+				left, _, ok := strings.Cut(ansi.Strip(rows[0]), keys[0])
+				require.True(t, ok)
+				right, _, ok := strings.Cut(ansi.Strip(rows[1]), keys[1])
+				require.True(t, ok)
+				require.Equal(t, lipgloss.Width(left), lipgloss.Width(right))
+			}
+		}
+	}
 }
 
 func TestPathScreens(t *testing.T) {

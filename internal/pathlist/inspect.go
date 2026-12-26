@@ -83,6 +83,8 @@ func (e *Entry) inspect(uid int) (*identity, error) {
 			e.warn(current, GroupWritable)
 		}
 		if remaining == "" {
+			mode := uint32(st.Mode) & 07777
+			e.Permissions = &mode
 			// Check the original spelling too: the OS may impose a lower
 			// symlink limit or deny traversal through an intermediate link.
 			if err := unix.Access(e.Dir, unix.X_OK); err != nil {

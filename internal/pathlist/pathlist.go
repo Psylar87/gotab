@@ -72,6 +72,7 @@ type Warning struct {
 
 type Entry struct {
 	Dir         string
+	Permissions *uint32 // POSIX mode bits of the target directory, when known.
 	Warnings    []Warning
 	DuplicateOf int // One-based position of the first match, or zero.
 }

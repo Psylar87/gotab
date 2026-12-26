@@ -2,6 +2,7 @@ package tui
 
 import (
 	"fmt"
+	"os"
 	"strings"
 
 	"github.com/Psylar87/gotab/internal/pathlist"
@@ -32,7 +33,85 @@ func pathWarnings(e pathlist.Entry) []string {
 		lines = append(lines, fmt.Sprintf("Duplicate of priority %d", e.DuplicateOf))
 	}
 	for _, warning := range e.Warnings {
-		lines = append(lines, warning.Reason+": "+terminalText(warning.Path))
+		reason := warning.Reason
+		if reason != "" {
+			reason = strings.ToUpper(reason[:1]) + reason[1:]
+		}
+		if warning.Path != e.Dir {
+			reason += ": " + terminalText(warning.Path)
+		}
+		lines = append(lines, reason)
+	}
+	return lines
+}
+
+func pathPermissions(e pathlist.Entry) string {
+	if e.Permissions == nil {
+		return "Unavailable"
+	}
+	mode := *e.Permissions
+	bits := []byte(os.FileMode(mode & 0777).String()[1:])
+	for i, flag := range []uint32{04000, 02000, 01000} {
+		if mode&flag != 0 {
+			pos := 3*i + 2
+			if bits[pos] == 'x' {
+				bits[pos] = "sst"[i]
+			} else {
+				bits[pos] = "SST"[i]
+			}
+		}
+	}
+	return fmt.Sprintf("%04o (%s)", mode, bits)
+}
+
+func pathSummary(entries []pathlist.Entry, w int) string {
+	count := 0
+	for _, e := range entries {
+		count += len(e.Warnings)
+		if e.DuplicateOf != 0 {
+			count++
+		}
+	}
+	dirs, warnings := "directories", "warnings"
+	if len(entries) == 1 {
+		dirs = "directory"
+	}
+	if count == 1 {
+		warnings = "warning"
+	}
+	summary := fmt.Sprintf("%d %s · %d %s", len(entries), dirs, count, warnings)
+	if lipgloss.Width(summary) > w {
+		summary = fmt.Sprintf("%d dirs · %d %s", len(entries), count, warnings)
+	}
+	return truncateToWidth(summary, w)
+}
+
+func pathFooter(s *styles, w int) []string {
+	rows := [][]string{
+		{"↑↓ Navigate", "a Add", "Enter Edit", "d Remove"},
+		{"K/J Reorder", "v Preview", "? Help", "Esc Back"},
+	}
+	if w < 48 {
+		rows[0] = []string{"↑↓ Move", "a Add", "↵ Edit", "d Remove"}
+		rows[1] = []string{"K/J Up/Dn", "v View", "? Help", "Esc Back"}
+	}
+	widths := make([]int, len(rows[0]))
+	free := w
+	for i := range widths {
+		widths[i] = max(lipgloss.Width(rows[0][i]), lipgloss.Width(rows[1][i]))
+		free -= widths[i]
+	}
+	for i := range len(widths) - 1 {
+		gap := free / (len(widths) - 1 - i)
+		widths[i] += gap
+		free -= gap
+	}
+	lines := make([]string, len(rows))
+	for r, row := range rows {
+		for i, item := range row {
+			key, action, _ := strings.Cut(item, " ")
+			lines[r] += s.key.Render(key) + " " + s.secondary.Render(action) + strings.Repeat(" ", widths[i]-lipgloss.Width(item))
+		}
 	}
 	return lines
 }
@@ -93,14 +172,11 @@ func (p *pathManager) renderList(s *styles, w, h int) string {
 	n := len(p.draft.Entries)
 	rule := s.border.Render(strings.Repeat("─", w))
 	footer := []string{pathKeys(s, w, "a Add", "? Help", "Esc Back")}
-	if w >= 52 && n > 0 {
-		footer = []string{
-			pathKeys(s, w, "↑↓ Move", "a Add", "Enter Edit", "d Remove", "K/J Reorder"),
-			pathKeys(s, w, "v Preview", "? Help", "Esc Back"),
-		}
-	} else if w >= 36 && n > 0 {
-		footer = []string{pathKeys(s, w, "a Add", "Enter Edit", "d Remove", "K/J Move"),
-			pathKeys(s, w, "v Preview", "? Help", "Esc Back")}
+	if w >= 36 && n > 0 {
+		footer = pathFooter(s, w)
+	}
+	if h >= 23 {
+		footer = append([]string{""}, footer...)
 	}
 	if h >= 12 {
 		footer = append([]string{rule}, footer...)
@@ -110,31 +186,51 @@ func (p *pathManager) renderList(s *styles, w, h int) string {
 	} else if p.pending != nil {
 		footer = append([]string{s.info.Render("Checking directories…")}, footer...)
 	}
-	if n == 0 {
-		return strings.Join(append([]string{s.name.Render("Search Directories"), "", "No directories. a Add"}, footer...), "\n")
-	}
-	selected := p.draft.Entries[p.index]
 	title := "Search Directories"
 	if p.draft.Value != p.original.Value {
 		title += " · Draft"
 	}
-	count := fmt.Sprintf("%d of %d", p.index+1, n)
-	lines := []string{s.name.Render(fitToWidth(title, w-len(count)-1)) + " " + s.secondary.Render(count)}
+	summary := pathSummary(p.draft.Entries, w)
+	lines := []string{s.name.Render(truncateToWidth(title, w))}
+	if gap := w - lipgloss.Width(title) - lipgloss.Width(summary); gap >= 2 {
+		lines[0] += strings.Repeat(" ", gap) + s.secondary.Render(summary)
+	} else {
+		lines = append(lines, s.secondary.Render(summary))
+	}
+	if h >= 12 {
+		hint := "Directories are searched from top to bottom."
+		if w < len(hint) {
+			hint = "Search: top to bottom."
+		}
+		lines = append(lines, s.secondary.Render(hint))
+	}
+	if n == 0 {
+		lines = append(lines, "", "No directories. a Add")
+		return strings.Join(append(lines, footer...), "\n")
+	}
 	if h >= 13 && w >= 42 {
 		lines = append(lines, "", s.secondary.Render(fitToWidth("  Priority   Directory", w-13)+"Status"))
 	}
 	if h >= 16 {
+		selected := p.draft.Entries[p.index]
+		count := fmt.Sprintf("%d of %d", p.index+1, n)
 		status := s.success.Render("✓ Accessible")
 		if reasons := pathWarnings(selected); len(reasons) != 0 {
 			status = s.warning.Render(truncateToWidth("! "+reasons[0], w))
 		}
 		details := []string{rule, s.name.Render("Selected Directory")}
-		if w >= 48 && h >= 20 {
-			key := func(text string) string { return s.secondary.Render(fitToWidth("  "+text, 14)) }
-			details = append(details, "", key("Path")+truncateToWidth(selected.Dir, w-14), key("Priority")+count,
-				key("Status")+ansi.Truncate(status, w-14, "…"), "")
+		if w >= 48 {
+			key := func(text string) string { return s.secondary.Render(fitToWidth("  "+text, 16)) }
+			if h >= 21 {
+				details = append(details, "")
+			}
+			details = append(details, key("Path")+truncateToWidth(selected.Dir, w-16), key("Priority")+count,
+				key("Permissions")+pathPermissions(selected), key("Status")+ansi.Truncate(status, w-16, "…"))
+			if h >= 22 {
+				details = append(details, "")
+			}
 		} else {
-			details = append(details, truncateToWidth(selected.Dir, w), status)
+			details = append(details, truncateToWidth(selected.Dir, w), pathPermissions(selected), status)
 		}
 		footer = append(details, footer...)
 	}
@@ -262,23 +358,14 @@ func (p *pathManager) reference(s *styles, w int) (string, []string) {
 		lines = append(lines, s.text.Render(line))
 	}
 	var warnings []string
-	count := 0
 	for i, entry := range result.Entries {
 		for _, reason := range pathWarnings(entry) {
-			count++
 			for _, line := range pathWrap(fmt.Sprintf("! %d: %s", i+1, reason), w) {
 				warnings = append(warnings, s.warning.Render(line))
 			}
 		}
 	}
-	summary := fmt.Sprintf("Directories: %d", len(result.Entries))
-	if count > 0 {
-		summary += fmt.Sprintf("  ·  Warnings: %d", count)
-		if lipgloss.Width(summary) > w {
-			summary = fmt.Sprintf("%d dirs · %d warnings", len(result.Entries), count)
-		}
-	}
-	lines = append([]string{s.secondary.Render(truncateToWidth(summary, w)), ""}, lines...)
+	lines = append([]string{s.secondary.Render(pathSummary(result.Entries, w)), ""}, lines...)
 	if len(warnings) > 0 {
 		lines = append(lines, "", s.warning.Render("Warnings"))
 		lines = append(lines, warnings...)

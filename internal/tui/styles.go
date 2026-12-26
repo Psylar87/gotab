@@ -1,18 +1,25 @@
 package tui
 
-import "github.com/charmbracelet/lipgloss"
+import (
+	"strings"
+
+	"github.com/charmbracelet/lipgloss"
+	"github.com/charmbracelet/x/ansi"
+)
 
 // An empty role inherits the terminal default. Lip Gloss accepts both RGB
 // values and ANSI palette indices, so a theme need not paint a background.
 type theme struct {
-	background, text, secondary, border lipgloss.Color
-	success, failure, info, warning     lipgloss.Color
-	accent, selection, pending, name    lipgloss.Color
+	background                       lipgloss.TerminalColor
+	text, secondary, border          lipgloss.Color
+	success, failure, info, warning  lipgloss.Color
+	accent, selection, pending, name lipgloss.Color
 }
 
 func mocha() theme {
 	return theme{
-		background: "#1e1e2e",
+		// Automatic conversion picks 232 (nearly black) for Mocha.
+		background: lipgloss.CompleteColor{TrueColor: "#1e1e2e", ANSI256: "235", ANSI: "0"},
 		text:       "#cdd6f4",
 		secondary:  "#bac2de",
 		border:     "#7f849c",
@@ -38,7 +45,7 @@ type styles struct {
 
 func newStyles(r *lipgloss.Renderer, t theme) *styles {
 	s := &styles{renderer: r, base: r.NewStyle()}
-	if t.background != "" {
+	if t.background != nil {
 		s.base = s.base.Background(t.background)
 		s.whitespace = []lipgloss.WhitespaceOption{lipgloss.WithWhitespaceBackground(t.background)}
 	}
@@ -60,6 +67,14 @@ func newStyles(r *lipgloss.Renderer, t theme) *styles {
 	s.pending = foreground(t.pending)
 	s.name = foreground(t.name).Bold(true)
 	return s
+}
+
+// Lip Gloss ends each styled span with a full reset. Resume the row's text
+// and background after those resets, leaving the outermost reset intact.
+func (s *styles) rowStyle() *strings.Replacer {
+	const reset = "\x1b[0m"
+	resume := strings.TrimSuffix(s.text.Render(""), reset)
+	return strings.NewReplacer(reset, reset+resume, ansi.ResetStyle, ansi.ResetStyle+resume)
 }
 
 func (m *Model) applyTheme(t theme) {

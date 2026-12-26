@@ -352,6 +352,10 @@ for missed or repeated runs.
 <details>
 <summary>Common issues and solutions</summary>
 
+**Colors look different between terminals.** The full Catppuccin Mocha
+palette requires true color. In 256-color terminals, gotab uses a dark gray
+background and approximates the other colors.
+
 **Startup reports a directory permission error.** Check the path in the
 message with `ls -ld`. Only use the suggested `chmod 700` command for a
 directory you own and use exclusively for gotab. Avoid recursive changes.

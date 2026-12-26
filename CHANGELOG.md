@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Keep the dashboard and other panels on a consistent background after
+  styled text. Mocha uses a lighter gray fallback on 256-color terminals.
+
 ### Changed
 
 - Building from source now requires Go 1.26 or newer after updating

@@ -9,6 +9,7 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
 	"github.com/charmbracelet/x/ansi"
+	"github.com/charmbracelet/x/cellbuf"
 	"github.com/muesli/termenv"
 	"github.com/stretchr/testify/require"
 )
@@ -35,7 +36,7 @@ func TestDefaultStyles(t *testing.T) {
 		{s.name, "#b4befe", true},
 	} {
 		require.Equal(t, tc.color, tc.style.GetForeground())
-		require.Equal(t, lipgloss.Color("#1e1e2e"), tc.style.GetBackground())
+		require.Equal(t, lipgloss.CompleteColor{TrueColor: "#1e1e2e", ANSI256: "235", ANSI: "0"}, tc.style.GetBackground())
 		require.Equal(t, tc.bold, tc.style.GetBold())
 	}
 }
@@ -45,6 +46,45 @@ func colorRenderer() *lipgloss.Renderer {
 	r := lipgloss.NewRenderer(io.Discard)
 	r.SetColorProfile(termenv.TrueColor)
 	return r
+}
+
+// Inspect the effective background of every terminal cell, including spaces
+// after nested styles and the margins outside the panel.
+func checkBackground(t *testing.T, m *Model) {
+	t.Helper()
+	screen := cellbuf.NewBuffer(m.Width, m.Height)
+	cellbuf.SetContent(screen, m.View())
+	want := screen.Cell(0, 0).Style.Bg
+	require.NotNil(t, want)
+	for y := range m.Height {
+		for x := range m.Width {
+			if got := screen.Cell(x, y).Style.Bg; got != want {
+				t.Fatalf("background at (%d,%d) = %v, want %v", x, y, got, want)
+			}
+		}
+	}
+}
+
+func TestDashboardBackground(t *testing.T) {
+	editor, err := cron.Open(&testTable{text: "@daily /bin/echo example\n"}, func(string) error { return nil })
+	require.NoError(t, err)
+	m := sizedModel(editor)
+	m.Update(tea.WindowSizeMsg{Width: 184, Height: 41})
+	for _, profile := range []termenv.Profile{termenv.TrueColor, termenv.ANSI256, termenv.ANSI} {
+		t.Run(profile.Name(), func(t *testing.T) {
+			r := colorRenderer()
+			r.SetColorProfile(profile)
+			m.styles = newStyles(r, mocha())
+			checkBackground(t, m)
+			if profile == termenv.ANSI256 {
+				require.Contains(t, m.View(), "48;5;235m")
+			}
+		})
+	}
+	r := colorRenderer()
+	r.SetColorProfile(termenv.Ascii)
+	m.styles = newStyles(r, mocha())
+	require.NotContains(t, m.View(), "\x1b[")
 }
 
 func TestThemeSwitchPreservesViews(t *testing.T) {
@@ -63,6 +103,7 @@ func TestThemeSwitchPreservesViews(t *testing.T) {
 		before := m.View()
 		require.Contains(t, ansi.Strip(before), label)
 		require.Contains(t, before, "48;2;30;30;46")
+		checkBackground(t, m)
 		m.applyTheme(theme{})
 		plain := m.View()
 		require.Equal(t, ansi.Strip(before), ansi.Strip(plain))
@@ -114,6 +155,7 @@ func TestThemeSwitchPreservesLogScroll(t *testing.T) {
 	offset := m.logs.offset
 	require.Positive(t, offset)
 	before := m.View()
+	checkBackground(t, m)
 	m.applyTheme(theme{success: "#123456"})
 	require.Contains(t, m.View(), "38;2;18;52;86")
 	require.NotContains(t, m.View(), "48;2;")

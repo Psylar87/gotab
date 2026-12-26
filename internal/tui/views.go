@@ -59,14 +59,17 @@ func (m *Model) View() string {
 	w, _ := m.contentAreaSize()
 	title, body, visible := m.panel()
 	if !visible {
-		return s.info.Render(truncateToWidth("Enlarge terminal to continue", m.Width))
+		message := s.info.Render(truncateToWidth("Enlarge terminal to continue", m.Width))
+		return s.renderer.Place(m.Width, m.Height, lipgloss.Left, lipgloss.Top, message, s.whitespace...)
 	}
 	lines := []string{s.border.Render("╭─ ") + s.name.Render(title) + s.border.Render(" "+strings.Repeat("─", w+1-lipgloss.Width(title))+"╮")}
 	side := s.border.Render("│")
 	spacer := side + s.base.Render(strings.Repeat(" ", w+4)) + side
 	lines = append(lines, spacer)
+	rowStyle := s.rowStyle()
 	for _, line := range strings.Split(body, "\n") {
 		line = ansi.Truncate(strings.ReplaceAll(line, "\t", " "), w, "")
+		line = rowStyle.Replace(line)
 		lines = append(lines, side+s.text.Render("  "+line+strings.Repeat(" ", max(0, w-lipgloss.Width(line)))+"  ")+side)
 	}
 	lines = append(lines, spacer, s.border.Render("╰"+strings.Repeat("─", w+4)+"╯"))

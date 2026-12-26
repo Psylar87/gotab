@@ -58,6 +58,13 @@ func normalize(dir string) (string, error) {
 	return dir, nil
 }
 
+const (
+	Missing       = "directory does not exist"
+	Inaccessible  = "directory is inaccessible"
+	ForeignOwner  = "owned by another user"
+	GroupWritable = "group-writable directory"
+)
+
 type Warning struct {
 	Path   string
 	Reason string

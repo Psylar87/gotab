@@ -21,6 +21,7 @@ const (
 	ViewConflict
 	ViewChanges
 	ViewThemes
+	ViewPaths
 )
 
 type Model struct {
@@ -31,6 +32,7 @@ type Model struct {
 	themeOverride bool
 	themeWarning  string
 	helpOffset    int
+	paths         *pathManager // Only enabled with an explicit in-memory draft.
 	editor        *cron.Editor
 	Jobs          []*cron.CronJob
 	SelectedIndex int
@@ -89,6 +91,22 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 		// Schedule only after completion so background reads never pile up.
 		return m, m.Init()
+	case pathDebounce, pathChecked:
+		if m.CurrentView == ViewPaths {
+			return m, m.paths.validation(msg)
+		}
+		return m, nil
+	}
+	if m.CurrentView == ViewPaths {
+		switch msg := msg.(type) {
+		case tea.KeyMsg:
+			return m, m.updatePaths(msg)
+		case tea.WindowSizeMsg:
+			m.Width, m.Height = msg.Width, msg.Height
+			w, _ := m.contentAreaSize()
+			m.paths.resize(w)
+			return m, nil
+		}
 	}
 	if m.CurrentView == ViewAdd || m.CurrentView == ViewEdit {
 		switch msg.(type) {

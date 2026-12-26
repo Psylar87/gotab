@@ -17,7 +17,7 @@ func (m *Model) contentAreaSize() (int, int) {
 		limit = 48
 	case ViewAdd, ViewEdit:
 		limit = 66
-	case ViewEnvironment, ViewChanges:
+	case ViewEnvironment, ViewChanges, ViewPaths:
 		limit = 72
 	case ViewConfirm, ViewHelp, ViewConflict:
 		limit = 56
@@ -48,6 +48,8 @@ func (m *Model) panel() (title, body string, visible bool) {
 		title, body = "Keyboard Shortcuts", m.renderHelp(w, h)
 	case ViewThemes:
 		title, body = m.renderThemes(w, h)
+	case ViewPaths:
+		title, body = m.paths.render(m.styles, w, h)
 	case ViewEnvironment:
 		title, body = "Job Environment", m.environment.render(m.styles, w, h)
 	case ViewChanges:

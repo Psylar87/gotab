@@ -71,9 +71,16 @@ func (m *Model) renderHelp(w, h int) string {
 		lines = append(lines, items...)
 	}
 	group("Navigation", item("↑↓ j/k", "Navigate jobs"), item("q", "Quit"))
-	group("Job Management",
+	jobs := []string{
 		item("n", "New job"), item("Enter", "Edit job"), item("Space", "Pause / Resume"),
-		item("d", "Delete job"), item("r", "Run now"), item("l", "View logs"), item("e", "Job environment"))
+		item("d", "Delete job"), item("r", "Run now"), item("l", "View logs")}
+	if m.paths == nil {
+		jobs = append(jobs, item("e", "Job environment"))
+	}
+	group("Job Management", jobs...)
+	if m.paths != nil {
+		group("Environment", item("e", "Job environment"), item("p", "PATH Manager"))
+	}
 	group("Crontab", item("s", "Save changes"), item("u", "Review changes"),
 		item("i", "Reload crontab"), item("b", "Create backup"))
 	group("Appearance", item("t", "Change theme"))

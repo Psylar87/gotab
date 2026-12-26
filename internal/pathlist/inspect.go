@@ -22,9 +22,9 @@ func (e *Entry) warn(path, reason string) {
 func (e *Entry) lookupError(path string, err error) (*identity, error) {
 	switch {
 	case errors.Is(err, unix.ENOENT):
-		e.warn(path, "directory does not exist")
+		e.warn(path, Missing)
 	case errors.Is(err, unix.EACCES), errors.Is(err, unix.EPERM):
-		e.warn(path, "directory is inaccessible")
+		e.warn(path, Inaccessible)
 	default:
 		return nil, fmt.Errorf("cannot inspect %q: %w", path, err)
 	}
@@ -48,7 +48,7 @@ func (e *Entry) inspect(uid int) (*identity, error) {
 			return e.lookupError(current, err)
 		}
 		if st.Uid != 0 && int(st.Uid) != uid {
-			e.warn(current, "owned by another user")
+			e.warn(current, ForeignOwner)
 		}
 		switch st.Mode & unix.S_IFMT {
 		case unix.S_IFLNK:
@@ -80,7 +80,7 @@ func (e *Entry) inspect(uid int) (*identity, error) {
 			return nil, fmt.Errorf("world-writable directory %q", current)
 		}
 		if st.Mode&0020 != 0 && !parentSticky {
-			e.warn(current, "group-writable directory")
+			e.warn(current, GroupWritable)
 		}
 		if remaining == "" {
 			// Check the original spelling too: the OS may impose a lower

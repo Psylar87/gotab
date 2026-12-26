@@ -29,6 +29,7 @@ type jobForm struct {
 	active   field
 	preset   cron.Preset
 	original *cron.CronJob
+	zone     cron.ScheduleZone
 	problem  string
 	digit    string
 }
@@ -43,7 +44,10 @@ func (m *Model) beginForm(job *cron.CronJob) {
 		input.TextStyle = m.styles.text
 		f.inputs[i] = input
 	}
-	if job != nil {
+	if job == nil {
+		f.zone = m.editor.AppendZone()
+	} else {
+		f.zone = job.Zone
 		m.CurrentView = ViewEdit
 		f.inputs[name].SetValue(job.Name)
 		f.inputs[command].SetValue(job.Command)
@@ -62,10 +66,7 @@ func (m *Model) resizeForm() {
 	w, _ := m.contentAreaSize()
 	for i := range m.form.inputs {
 		in := &m.form.inputs[i]
-		in.Width = max(1, w-1)
-		if field(i) == expression {
-			in.Width = max(1, w-13)
-		}
+		in.Width = max(1, w-formIndent-1)
 		in.SetCursor(in.Position())
 	}
 }

@@ -203,10 +203,16 @@ Press `Esc` to return to the dashboard.
 
 ## Schedules
 
-Choose **Daily**, **Hourly**, **Weekly**, or **Monthly** with the arrow keys.
-Move between fields with `Tab` and `Shift+Tab`. Adjust values with the arrows
-or type numbers. The expression and preview update as you edit. `Esc` cancels
-the form.
+In **New Job** or **Edit Job**, `▸` marks the active field. Move with `Tab`
+and `Shift+Tab`. Use `←`/`→` to select **Daily**, **Hourly**, **Weekly**,
+**Monthly**, or **Custom**. Adjust the day or time with `↑`/`↓` or type
+numbers. Long commands scroll horizontally as you move the cursor.
+
+**Preview** updates the expression, schedule description, next run and
+scheduling time zone as you edit. A new job inherits the declarations at
+the end of the crontab. Paused jobs stay paused. `Enter` stages the edit
+for review; `Esc` cancels it. Installing changes still requires `s` and
+confirmation on the dashboard.
 
 Choose **Custom** for a five-field expression such as `0 9 * * MON-FRI`
 (weekdays at 9 AM). gotab supports lists, stepped ranges, three-letter

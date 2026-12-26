@@ -129,7 +129,7 @@ func TestThemeSwitchPreservesViews(t *testing.T) {
 	check("External Changes")
 	m.beginForm(nil)
 	m.form.inputs[name].SetValue("Unsaved")
-	check("Create Job")
+	check("New Job")
 	m.beginForm(m.Jobs[0])
 	m.form.focus(command)
 	m.form.inputs[command].SetCursor(3)

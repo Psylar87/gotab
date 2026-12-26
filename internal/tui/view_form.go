@@ -6,83 +6,216 @@ import (
 	"time"
 
 	"github.com/Psylar87/gotab/internal/cron"
+	"github.com/charmbracelet/lipgloss"
 	"github.com/charmbracelet/x/ansi"
 )
 
+const formIndent = 14
+
 func (m *Model) renderJobForm() string {
-	f := &m.form
-	p := f.preset
 	w, h := m.contentAreaSize()
-	highlight := func(id field, value string) string {
-		if id == f.active {
-			return m.styles.selection.Bold(true).Underline(true).Render(value)
+	s := m.styles
+	details := []string{m.formInput(name, "Name", w), m.formInput(command, "Command", w)}
+	schedule := m.scheduleRows(w, h)
+	footer := []string{m.formKeys(w)}
+	if m.external.changed {
+		footer = append([]string{s.pending.Render(truncateToWidth("External changes detected", w))}, footer...)
+	}
+	// Keep the focused control, validation and footer visible in short splits.
+	room := h - len(details) - len(schedule) - len(footer)
+	preview := m.previewRows(w, room)
+	spare := room - len(preview)
+	// Budget three headings, two dividers, then spacing around each section.
+	const headings, dividers, afterTitles, beforeRules = 3, 5, 9, 11
+	var lines []string
+	section := func(title string, rows []string) {
+		if len(lines) > 0 && spare >= dividers {
+			if spare >= beforeRules {
+				lines = append(lines, "")
+			}
+			lines = append(lines, s.border.Render(strings.Repeat("─", w)))
 		}
-		return value
+		if spare >= headings {
+			lines = append(lines, s.name.Render(title))
+			if spare >= afterTitles {
+				lines = append(lines, "")
+			}
+		}
+		lines = append(lines, rows...)
 	}
-	lines := []string{
-		highlight(name, "Name"), f.inputs[name].View(), "",
-		highlight(command, "Command"), f.inputs[command].View(), "",
-		highlight(frequency, "Schedule"),
+	section("Job Details", details)
+	section("Schedule", schedule)
+	section("Preview", preview)
+	if len(lines)+len(footer) < h {
+		lines = append(lines, "")
 	}
+	return strings.Join(append(lines, footer...), "\n")
+}
+
+func (m *Model) formLabel(label string, active bool) string {
+	if active {
+		return m.styles.selection.Bold(true).Render("▸ " + fitToWidth(label, formIndent-2))
+	}
+	return m.styles.secondary.Render("  " + fitToWidth(label, formIndent-2))
+}
+
+func (m *Model) formInput(id field, label string, w int) string {
+	in := m.form.inputs[id]
+	active := m.form.active == id
+	prefix := m.formLabel(label, active)
+	if !active {
+		return prefix + truncateToWidth(terminalText(in.Value()), w-formIndent)
+	}
+	in.TextStyle = m.styles.selection.Bold(true)
+	in.Cursor.Style = m.styles.selection
+	return prefix + in.View()
+}
+
+func (m *Model) scheduleRows(w, h int) []string {
+	s, f := m.styles, &m.form
+	p := f.preset
+	var options []string
 	for i, label := range []string{"Daily", "Hourly", "Weekly", "Monthly", "Custom"} {
-		line := "○ " + label
 		if cron.Frequency(i) == p.Frequency {
-			line = m.styles.selection.Render("◉ " + label)
+			options = append(options, s.selection.Bold(true).Render("◉ "+label))
+		} else {
+			options = append(options, s.secondary.Render("○ "+label))
 		}
-		lines = append(lines, line)
 	}
-	lines = append(lines, "")
-	switch p.Frequency {
-	case cron.Weekly:
-		lines = append(lines, "Day         "+highlight(weekday, time.Weekday(p.Weekday).String()))
-	case cron.Monthly:
-		lines = append(lines, "Day         "+highlight(monthDay, fmt.Sprint(p.MonthDay)))
+	gap := "    "
+	if w < 60 {
+		gap = "  "
 	}
-	mins := highlight(minute, fmt.Sprintf("%02d", p.Minute))
+	rows := wrapSegments(options, gap, w-2)
+	if h < 14 && len(rows) > 1 {
+		rows = []string{"‹ " + options[p.Frequency] + " ›"}
+	}
+	for i, row := range rows {
+		prefix := "  "
+		if f.active == frequency && strings.Contains(row, "◉") {
+			prefix = s.selection.Render("▸ ")
+		}
+		rows[i] = prefix + row
+	}
+	if h >= 22 {
+		rows = append(rows, "")
+	}
+	value := func(id field, text string) string {
+		if f.active == id {
+			return s.selection.Bold(true).Underline(true).Render(text)
+		}
+		return text
+	}
 	switch p.Frequency {
-	case cron.Hourly:
-		lines = append(lines, "Minute      "+mins, "")
 	case cron.Custom:
-	default:
-		lines = append(lines, "Time        "+highlight(hour, fmt.Sprintf("%02d", p.Hour))+":"+mins, "")
+		return append(rows, m.formInput(expression, "Expression", w))
+	case cron.Weekly:
+		rows = append(rows, m.formLabel("Day", f.active == weekday)+value(weekday, time.Weekday(p.Weekday).String()))
+	case cron.Monthly:
+		rows = append(rows, m.formLabel("Day", f.active == monthDay)+value(monthDay, fmt.Sprint(p.MonthDay)))
 	}
-	schedule := f.schedule()
-	display := terminalText(schedule)
-	if p.Frequency == cron.Custom {
-		display = f.inputs[expression].View()
+	mins := value(minute, fmt.Sprintf("%02d", p.Minute))
+	if p.Frequency == cron.Hourly {
+		return append(rows, m.formLabel("Minute", f.active == minute)+mins)
 	}
-	lines = append(lines, highlight(expression, "Expression")+"  "+display)
+	clock := value(hour, fmt.Sprintf("%02d", p.Hour)) + " : " + mins
+	label := "Time"
+	switch f.active {
+	case hour:
+		label = "Time (hr)"
+	case minute:
+		label = "Time (min)"
+	}
+	return append(rows, m.formLabel(label, f.active == hour || f.active == minute)+clock)
+}
+
+func (m *Model) previewRows(w, room int) []string {
+	s, f := m.styles, &m.form
+	job := cron.CronJob{Schedule: f.schedule(), Zone: f.zone}
+	job.Stopped = f.original != nil && f.original.Stopped
 	problem := f.problem
-	if err := cron.ValidateSchedule(schedule); err != nil && problem == "" {
+	if err := cron.ValidateSchedule(job.Schedule); err != nil && problem == "" {
 		problem = err.Error()
 	}
 	if problem != "" {
-		lines = append(lines, m.styles.failure.Render(truncateToWidth(terminalText(problem), w)))
-	} else {
-		description := terminalText(cron.HumanReadable(schedule))
-		wrapped := strings.Split(ansi.Wrap(description, w, ""), "\n")
-		if len(wrapped) <= 2 {
-			lines = append(lines, wrapped...)
-		} else {
-			lines = append(lines, truncateToWidth(description, w))
+		return []string{s.failure.Render(truncateToWidth("! "+terminalText(problem), w))}
+	}
+	indent := formIndent
+	if w < 46 {
+		indent = 0
+	}
+	width := w - indent
+	var rows []string
+	add := func(label, text string, style lipgloss.Style) {
+		prefix := ""
+		if indent > 0 {
+			prefix = m.formLabel(label, false)
 		}
+		rows = append(rows, prefix+style.Render(truncateToWidth(terminalText(text), width)))
 	}
-	hint := "Tab Next field"
-	if f.active >= frequency {
-		hint = "↑↓ Change  Tab Next"
+	showNote := job.Zone.Note != "" && job.Schedule != "@reboot"
+	// Reserve the next run and zone before adding longer descriptions.
+	budget := room - 2
+	if showNote && room >= 3 {
+		budget--
 	}
-	lines = append(lines, "")
-	if m.external.changed {
-		lines = append(lines, m.styles.pending.Render("External changes detected"))
+	if f.preset.Frequency != cron.Custom && budget >= 2 {
+		add("Expression", job.Schedule, s.key)
+		budget--
 	}
-	for _, line := range wrapSegments([]string{hint, "Enter Save", "Esc Cancel"}, "   ", w) {
-		lines = append(lines, m.styles.secondary.Render(line))
+	description := terminalText(cron.HumanReadable(job.Schedule))
+	parts := strings.Split(ansi.Wrap(description, width, ""), "\n")
+	if len(parts) == 2 && budget >= 2 {
+		add("Schedule", parts[0], s.text)
+		add("", parts[1], s.text)
+	} else if budget > 0 {
+		add("Schedule", description, s.text)
 	}
-	// Collapse blank lines first on short terminals.
-	for i := len(lines) - 1; len(lines) > h && i >= 0; i-- {
-		if lines[i] == "" {
-			lines = append(lines[:i], lines[i+1:]...)
+	next, err := job.NextRunAt(time.Now())
+	switch {
+	case job.Stopped:
+		add("Next run", "Paused", s.warning)
+	case err != nil || (next.IsZero() && job.Schedule != "@reboot" && job.Zone.Location != nil):
+		add("Next run", "No upcoming run found", s.warning)
+	case job.Zone.Location == nil && job.Schedule != "@reboot":
+		add("Next run", "Invalid zone", s.failure)
+	default:
+		add("Next run", nextLabel(&job, next, width), s.success)
+	}
+	if room >= 2 {
+		add("Time zone", zoneLabel(&job, next), s.text)
+	}
+	if showNote && room >= 3 {
+		rows = append(rows, s.warning.Render(truncateToWidth(terminalText(job.Zone.Note), w)))
+	}
+	return rows
+}
+
+func (m *Model) formKeys(w int) string {
+	key := m.styles.key.Render
+	hint := key("Shift+Tab") + " Previous"
+	switch m.form.active {
+	case frequency:
+		hint = key("←→") + " Frequency"
+	case weekday:
+		hint = key("↑↓") + " Change day"
+	case monthDay, hour, minute:
+		hint = key("↑↓") + " Change   " + key("0–9") + " Type"
+	}
+	end := key("Enter") + " Save   " + key("Esc") + " Cancel"
+	start := key("Tab") + " Next   "
+	if line := start + hint + "   " + end; lipgloss.Width(line) <= w {
+		return line
+	}
+	if m.form.active >= frequency && w >= 31 {
+		arrows := "↑↓"
+		if m.form.active == frequency {
+			arrows = "←→"
 		}
+		return key(arrows) + " " + key("Tab") + "  " + end
 	}
-	return strings.Join(lines, "\n")
+	if lipgloss.Width(start+end) <= w {
+		return start + end
+	}
+	return key("Tab") + " " + key("Enter") + " Save " + key("Esc") + " Back"
 }

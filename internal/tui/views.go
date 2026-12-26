@@ -16,7 +16,7 @@ func (m *Model) contentAreaSize() (int, int) {
 	case ViewThemes:
 		limit = 48
 	case ViewAdd, ViewEdit:
-		limit = 44
+		limit = 66
 	case ViewEnvironment, ViewChanges:
 		limit = 72
 	case ViewConfirm, ViewHelp, ViewConflict:
@@ -33,7 +33,7 @@ func (m *Model) panel() (title, body string, visible bool) {
 	}
 	switch m.CurrentView {
 	case ViewAdd, ViewEdit:
-		title = "Create Job"
+		title = "New Job"
 		if m.CurrentView == ViewEdit {
 			title = "Edit Job"
 		}

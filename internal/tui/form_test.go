@@ -6,6 +6,7 @@ import (
 	"github.com/Psylar87/gotab/internal/cron"
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
+	"github.com/charmbracelet/x/ansi"
 	"github.com/stretchr/testify/require"
 )
 
@@ -27,7 +28,7 @@ func TestScheduleBuilder(t *testing.T) {
 		press(m, tea.KeyTab)
 	}
 	view := m.View()
-	require.Contains(t, view, "╭─ Create Job")
+	require.Contains(t, view, "╭─ New Job")
 	require.Contains(t, view, "◉ Daily")
 	require.Contains(t, view, "Runs every day at 2:00 AM")
 	require.Equal(t, 80, lipgloss.Width(view))
@@ -51,4 +52,84 @@ func TestEditKeepsOriginalExpression(t *testing.T) {
 		press(m, tea.KeyEnter, tea.KeyEnter)
 		require.False(t, editor.Dirty(), schedule)
 	}
+}
+
+func TestFormPreviewUsesDraftPosition(t *testing.T) {
+	t.Setenv("GOTAB_CRON_TZ", "1")
+	const original = "CRON_TZ=Asia/Tokyo\n@daily echo test\nCRON_TZ=UTC\n"
+	table := &testTable{text: original}
+	editor, err := cron.Open(table, func(string) error { return nil })
+	require.NoError(t, err)
+	m := sizedModel(editor)
+	press(m, tea.KeyEnter)
+	view := func() string { return ansi.Strip(m.View()) }
+	require.Contains(t, view(), "Asia/Tokyo (JST)")
+	press(m, tea.KeyEsc, tea.KeySpace, tea.KeyEnter)
+	require.Contains(t, view(), "Paused")
+	press(m, tea.KeyEsc)
+	m.beginForm(nil)
+	require.Contains(t, view(), "UTC")
+	require.NotContains(t, view(), "Asia/Tokyo")
+	m.form.inputs[name].SetValue("Example")
+	m.form.inputs[command].SetValue("echo hello")
+	press(m, tea.KeyTab, tea.KeyTab, tea.KeyLeft, tea.KeyTab)
+	require.Contains(t, view(), "▸ Expression")
+	m.form.inputs[expression].SetValue("0 5 * *")
+	require.Contains(t, view(), "! expected five cron fields")
+	require.NotContains(t, view(), "Next run")
+	press(m, tea.KeyEnter)
+	require.Equal(t, ViewAdd, m.CurrentView)
+	require.Len(t, m.Jobs, 1)
+	press(m, tea.KeyEnd)
+	m.form.inputs[expression].SetValue("@reboot")
+	require.Contains(t, view(), "At startup")
+	require.Contains(t, view(), "Not time-based")
+	press(m, tea.KeyEnter)
+	require.Equal(t, "UTC", m.Jobs[1].Zone.Location.String())
+	require.Equal(t, original, table.text)
+}
+
+func TestFormLayoutAndFocus(t *testing.T) {
+	const commandText = "echo 長い a-very-long-command-that-will-scroll-past-the-right-edge-of-the-form"
+	table := &testTable{text: "30 9 * * 1 " + commandText + "\n"}
+	editor, err := cron.Open(table, func(string) error { return nil })
+	require.NoError(t, err)
+	m := sizedModel(editor)
+	press(m, tea.KeyEnter, tea.KeyTab)
+	press(m, tea.KeyEnd)
+	position := m.form.inputs[command].Position()
+	for _, size := range [][2]int{{80, 24}, {40, 24}, {30, 15}, {37, 18}, {150, 45}} {
+		m.Update(tea.WindowSizeMsg{Width: size[0], Height: size[1]})
+		for _, entry := range builtinThemes() {
+			m.styles = newStyles(colorRenderer(), entry.palette)
+			m.applyTheme(entry.palette)
+			_, body, visible := m.panel()
+			require.True(t, visible, size)
+			require.LessOrEqual(t, lipgloss.Width(body), size[0]-6, size)
+			plain := ansi.Strip(body)
+			require.Contains(t, plain, "▸ Command")
+			require.Contains(t, plain, "form")
+			require.Contains(t, plain, "◉ Weekly")
+			require.Contains(t, plain, "Enter Save")
+			if size[1] >= 24 {
+				require.Contains(t, plain, "Job Details")
+				require.Contains(t, plain, "Preview")
+				require.Contains(t, plain, "○ Custom")
+			}
+			require.Equal(t, position, m.form.inputs[command].Position())
+		}
+	}
+	press(m, tea.KeyHome)
+	require.Contains(t, ansi.Strip(m.View()), "echo 長い")
+	press(m, tea.KeyTab)
+	require.Contains(t, ansi.Strip(m.View()), "←→ Frequency")
+	press(m, tea.KeyRight)
+	require.Contains(t, ansi.Strip(m.View()), "◉ Monthly")
+	press(m, tea.KeyTab, tea.KeyTab)
+	require.Contains(t, ansi.Strip(m.View()), "▸ Time (hr)")
+	press(m, tea.KeyTab)
+	require.Contains(t, ansi.Strip(m.View()), "▸ Time (min)")
+	press(m, tea.KeyEnter)
+	require.Equal(t, commandText, m.Jobs[0].Command)
+	require.Equal(t, "30 9 1 * *", m.Jobs[0].Schedule)
 }

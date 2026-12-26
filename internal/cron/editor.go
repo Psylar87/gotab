@@ -54,6 +54,19 @@ func (e *Editor) Jobs() []*CronJob {
 	return jobs
 }
 
+// AppendZone includes declarations after the last job, where Put appends.
+func (e *Editor) AppendZone() ScheduleZone {
+	for i := len(e.entries) - 1; i >= 0; i-- {
+		line := e.entries[i]
+		if line.job == nil {
+			if key, value, ok := declaration(line.raw); ok && key == "CRON_TZ" {
+				return e.zones.resolve(value)
+			}
+		}
+	}
+	return e.zones.resolve("")
+}
+
 func (e *Editor) find(id string) (int, error) {
 	for i, line := range e.entries {
 		if line.job != nil && line.job.ID == id {

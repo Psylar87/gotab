@@ -2,22 +2,77 @@ package tui
 
 import "github.com/charmbracelet/lipgloss"
 
-const (
-	mochaBase = "#1e1e2e"
-	mochaText = "#cdd6f4"
-)
+// An empty role inherits the terminal default. Lip Gloss accepts both RGB
+// values and ANSI palette indices, so a theme need not paint a background.
+type theme struct {
+	background, text, secondary, border lipgloss.Color
+	success, failure, info, warning     lipgloss.Color
+	accent, selection, pending, name    lipgloss.Color
+}
 
-var (
-	baseStyle      = lipgloss.NewStyle().Background(lipgloss.Color(mochaBase))
-	StyleFormField = baseStyle.Foreground(lipgloss.Color(mochaText))
-	StyleFormValue = StyleFormField
-	StyleError     = baseStyle.Foreground(lipgloss.Color("#f38ba8"))
-	StyleSuccess   = baseStyle.Foreground(lipgloss.Color("#a6e3a1"))
-	StyleInfo      = baseStyle.Foreground(lipgloss.Color("#74c7ec"))
-	StyleHelp      = baseStyle.Foreground(lipgloss.Color("#bac2de"))
-	styleBorder    = baseStyle.Foreground(lipgloss.Color("#7f849c"))
-	stylePaused    = baseStyle.Foreground(lipgloss.Color("#f9e2af"))
-	styleName      = baseStyle.Foreground(lipgloss.Color("#b4befe")).Bold(true)
-	styleKey       = baseStyle.Foreground(lipgloss.Color("#cba6f7")).Bold(true)
-	stylePending   = baseStyle.Foreground(lipgloss.Color("#fab387"))
-)
+func mocha() theme {
+	return theme{
+		background: "#1e1e2e",
+		text:       "#cdd6f4",
+		secondary:  "#bac2de",
+		border:     "#7f849c",
+		success:    "#a6e3a1",
+		failure:    "#f38ba8",
+		info:       "#74c7ec",
+		warning:    "#f9e2af",
+		accent:     "#cba6f7",
+		selection:  "#74c7ec",
+		pending:    "#fab387",
+		name:       "#b4befe",
+	}
+}
+
+// Build once per theme change. All screens use the same model-local styles.
+type styles struct {
+	renderer                        *lipgloss.Renderer
+	whitespace                      []lipgloss.WhitespaceOption
+	base, text, secondary, border   lipgloss.Style
+	success, failure, info, warning lipgloss.Style
+	key, selection, pending, name   lipgloss.Style
+}
+
+func newStyles(r *lipgloss.Renderer, t theme) *styles {
+	s := &styles{renderer: r, base: r.NewStyle()}
+	if t.background != "" {
+		s.base = s.base.Background(t.background)
+		s.whitespace = []lipgloss.WhitespaceOption{lipgloss.WithWhitespaceBackground(t.background)}
+	}
+	foreground := func(color lipgloss.Color) lipgloss.Style {
+		if color == "" {
+			return s.base
+		}
+		return s.base.Foreground(color)
+	}
+	s.text = foreground(t.text)
+	s.secondary = foreground(t.secondary)
+	s.border = foreground(t.border)
+	s.success = foreground(t.success)
+	s.failure = foreground(t.failure)
+	s.info = foreground(t.info)
+	s.warning = foreground(t.warning)
+	s.key = foreground(t.accent).Bold(true)
+	s.selection = foreground(t.selection)
+	s.pending = foreground(t.pending)
+	s.name = foreground(t.name).Bold(true)
+	return s
+}
+
+func (m *Model) applyTheme(t theme) {
+	m.styles = newStyles(m.styles.renderer, t)
+	// These views retain styled text between renders.
+	switch m.CurrentView {
+	case ViewAdd, ViewEdit:
+		for i := range m.form.inputs {
+			m.form.inputs[i].TextStyle = m.styles.text
+		}
+	case ViewChanges:
+		m.layoutReview()
+	case ViewLogs:
+		m.layoutLogs()
+	}
+}

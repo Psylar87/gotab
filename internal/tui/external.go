@@ -68,9 +68,9 @@ func (m *Model) renderConflict() string {
 	if m.editor.Dirty() {
 		message += " Reloading will discard your unsaved changes."
 	}
-	lines := []string{StyleFormField.Width(w).Render(message), ""}
+	lines := []string{m.styles.text.Width(w).Render(message), ""}
 	for _, line := range wrapSegments([]string{"i Reload", "Esc Keep editing"}, "   ", w) {
-		lines = append(lines, StyleHelp.Render(line))
+		lines = append(lines, m.styles.secondary.Render(line))
 	}
 	return strings.Join(lines, "\n")
 }

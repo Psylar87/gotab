@@ -37,15 +37,15 @@ func (m *Model) panel() (title, body string, visible bool) {
 		}
 		body = m.renderJobForm()
 	case ViewLogs:
-		title, body = "Job Logs", m.logs.render(w)
+		title, body = "Job Logs", m.logs.render(m.styles, w)
 	case ViewConfirm:
 		title, body = "Confirm Action", m.renderConfirm()
 	case ViewConflict:
 		title, body = "External Changes", m.renderConflict()
 	case ViewHelp:
-		title, body = "Keyboard Shortcuts", renderHelp(w)
+		title, body = "Keyboard Shortcuts", m.styles.renderHelp()
 	case ViewEnvironment:
-		title, body = "Job Environment", m.environment.render(w, h)
+		title, body = "Job Environment", m.environment.render(m.styles, w, h)
 	case ViewChanges:
 		title, body = "Pending Changes", m.renderReview(w, h)
 	default:
@@ -55,21 +55,21 @@ func (m *Model) panel() (title, body string, visible bool) {
 }
 
 func (m *Model) View() string {
+	s := m.styles
 	w, _ := m.contentAreaSize()
 	title, body, visible := m.panel()
 	if !visible {
-		return StyleInfo.Render(truncateToWidth("Enlarge terminal to continue", m.Width))
+		return s.info.Render(truncateToWidth("Enlarge terminal to continue", m.Width))
 	}
-	lines := []string{styleBorder.Render("╭─ ") + styleName.Render(title) + styleBorder.Render(" "+strings.Repeat("─", w+1-lipgloss.Width(title))+"╮")}
-	side := styleBorder.Render("│")
-	spacer := side + baseStyle.Render(strings.Repeat(" ", w+4)) + side
+	lines := []string{s.border.Render("╭─ ") + s.name.Render(title) + s.border.Render(" "+strings.Repeat("─", w+1-lipgloss.Width(title))+"╮")}
+	side := s.border.Render("│")
+	spacer := side + s.base.Render(strings.Repeat(" ", w+4)) + side
 	lines = append(lines, spacer)
 	for _, line := range strings.Split(body, "\n") {
 		line = ansi.Truncate(strings.ReplaceAll(line, "\t", " "), w, "")
-		lines = append(lines, side+StyleFormField.Render("  "+line+strings.Repeat(" ", max(0, w-lipgloss.Width(line)))+"  ")+side)
+		lines = append(lines, side+s.text.Render("  "+line+strings.Repeat(" ", max(0, w-lipgloss.Width(line)))+"  ")+side)
 	}
-	lines = append(lines, spacer, styleBorder.Render("╰"+strings.Repeat("─", w+4)+"╯"))
+	lines = append(lines, spacer, s.border.Render("╰"+strings.Repeat("─", w+4)+"╯"))
 	panel := strings.Join(lines, "\n")
-	return lipgloss.Place(m.Width, m.Height, lipgloss.Center, lipgloss.Center, panel,
-		lipgloss.WithWhitespaceBackground(lipgloss.Color(mochaBase)))
+	return s.renderer.Place(m.Width, m.Height, lipgloss.Center, lipgloss.Center, panel, s.whitespace...)
 }

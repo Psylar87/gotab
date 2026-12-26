@@ -15,18 +15,18 @@ func changeCount(n int) string {
 	return fmt.Sprintf("%d changes", n)
 }
 
-func changeMarker(kind cron.ChangeKind) string {
+func (s *styles) changeMarker(kind cron.ChangeKind) string {
 	switch kind {
 	case cron.Added:
-		return StyleSuccess.Render("+")
+		return s.success.Render("+")
 	case cron.Deleted:
-		return StyleError.Render("−")
+		return s.failure.Render("−")
 	case cron.Paused:
-		return stylePaused.Render("○")
+		return s.warning.Render("○")
 	case cron.Resumed:
-		return StyleInfo.Render("●")
+		return s.info.Render("●")
 	default:
-		return stylePending.Render("~")
+		return s.pending.Render("~")
 	}
 }
 
@@ -36,7 +36,7 @@ func (m *Model) layoutReview() {
 	add := func(label, value string) {
 		width := max(1, w-8)
 		for _, part := range strings.Split(ansi.Hardwrap(value, width, true), "\n") {
-			lines = append(lines, StyleHelp.Render(fitToWidth(label, 8))+part)
+			lines = append(lines, m.styles.secondary.Render(fitToWidth(label, 8))+part)
 			label = ""
 		}
 	}
@@ -48,7 +48,7 @@ func (m *Model) layoutReview() {
 		if c.Kind == cron.Deleted {
 			job = c.Before
 		}
-		title := changeMarker(c.Kind) + " " + string(c.Kind) + " · " + styleName.Render(environmentValue(job.Name))
+		title := m.styles.changeMarker(c.Kind) + " " + string(c.Kind) + " · " + m.styles.name.Render(environmentValue(job.Name))
 		lines = append(lines, strings.Split(ansi.Hardwrap(title, max(1, w), true), "\n")...)
 		describe := func(j cron.CronJob) string {
 			state := "Active"
@@ -105,7 +105,7 @@ func (m *Model) updateReview(key string) {
 
 func (m *Model) renderReview(w, h int) string {
 	if len(m.changes) == 0 {
-		return "No pending changes.\n\n" + StyleHelp.Render("Esc Back")
+		return "No pending changes.\n\n" + m.styles.secondary.Render("Esc Back")
 	}
 	all := m.reviewRows
 	page := max(1, h-3)
@@ -125,6 +125,6 @@ func (m *Model) renderReview(w, h int) string {
 			help = "↑↓  " + help
 		}
 	}
-	lines := append([]string{stylePending.Render(title)}, all[start:end]...)
-	return strings.Join(append(lines, "", StyleHelp.Render(help)), "\n")
+	lines := append([]string{m.styles.pending.Render(title)}, all[start:end]...)
+	return strings.Join(append(lines, "", m.styles.secondary.Render(help)), "\n")
 }

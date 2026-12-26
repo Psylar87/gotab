@@ -40,7 +40,7 @@ func (m *Model) beginForm(job *cron.CronJob) {
 		input := textinput.New()
 		input.Prompt = ""
 		input.Cursor.SetMode(cursor.CursorStatic)
-		input.TextStyle = StyleFormValue
+		input.TextStyle = m.styles.text
 		f.inputs[i] = input
 	}
 	if job != nil {

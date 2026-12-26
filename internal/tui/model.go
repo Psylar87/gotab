@@ -5,6 +5,7 @@ import (
 
 	"github.com/Psylar87/gotab/internal/cron"
 	tea "github.com/charmbracelet/bubbletea"
+	"github.com/charmbracelet/lipgloss"
 )
 
 type ViewType int
@@ -22,6 +23,7 @@ const (
 )
 
 type Model struct {
+	styles        *styles
 	editor        *cron.Editor
 	Jobs          []*cron.CronJob
 	SelectedIndex int
@@ -49,6 +51,7 @@ type Model struct {
 
 func NewModel(editor *cron.Editor) *Model {
 	return &Model{
+		styles:        newStyles(lipgloss.DefaultRenderer(), mocha()),
 		editor:        editor,
 		Jobs:          editor.Jobs(),
 		changes:       editor.Changes(),
@@ -108,7 +111,7 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.Width = msg.Width
 		m.Height = msg.Height
 		if m.CurrentView == ViewLogs {
-			m.logs.layout(m.contentAreaSize())
+			m.layoutLogs()
 		}
 		if m.CurrentView == ViewChanges {
 			m.layoutReview()

@@ -72,9 +72,9 @@ func (m *Model) updateEnvironment(key string) {
 	case "home":
 		p.offset = 0
 	case "end":
-		p.offset = len(p.lines(w))
+		p.offset = len(p.lines(m.styles, w))
 	}
-	p.offset = max(0, min(p.offset, len(p.lines(w))-page))
+	p.offset = max(0, min(p.offset, len(p.lines(m.styles, w))-page))
 }
 
 func environmentValue(s string) string {
@@ -96,29 +96,29 @@ func terminalText(s string) string {
 
 var standardVariables = []string{"SHELL", "HOME", "MAILTO", "TZ", "CRON_TZ", "PATH"}
 
-func (p environmentPanel) lines(w int) []string {
+func (p environmentPanel) lines(s *styles, w int) []string {
 	w = max(w, 24)
 	const indent = 12
 	var lines []string
-	rule := styleBorder.Render(strings.Repeat("─", w))
+	rule := s.border.Render(strings.Repeat("─", w))
 	section := func(title string) {
-		lines = append(lines, rule, StyleInfo.Render(title), "")
+		lines = append(lines, rule, s.info.Render(title), "")
 	}
 	note := func(value string, style lipgloss.Style) {
 		for _, part := range strings.Split(ansi.Wrap(value, w, ""), "\n") {
 			lines = append(lines, style.Render(part))
 		}
 	}
-	declared := StyleSuccess.Render("Declared")
-	detected := StyleInfo.Render("Detected")
-	inferred := stylePaused.Render("Default*")
+	declared := s.success.Render("Declared")
+	detected := s.info.Render("Detected")
+	inferred := s.warning.Render("Default*")
 	add := func(label, value, source string) {
 		width := w - indent
 		if w >= 42 && source != "" {
 			width -= 10
 		}
 		for _, part := range strings.Split(ansi.Wrap(value, width, ""), "\n") {
-			line := StyleHelp.Render(fitToWidth(label, indent)) + part
+			line := s.secondary.Render(fitToWidth(label, indent)) + part
 			if source != "" && w >= 42 {
 				line += strings.Repeat(" ", max(0, w-lipgloss.Width(line)-lipgloss.Width(source))) + source
 				source = ""
@@ -162,10 +162,10 @@ func (p environmentPanel) lines(w int) []string {
 	if p.zone != "" {
 		add("Preview TZ", terminalText(p.zone), "")
 		if p.zoneNote != "" {
-			note(terminalText(p.zoneNote), stylePaused)
+			note(terminalText(p.zoneNote), s.warning)
 		}
 		if _, declared := p.vars["TZ"]; declared {
-			note("TZ applies to the command, not the schedule preview.", StyleHelp)
+			note("TZ applies to the command, not the schedule preview.", s.secondary)
 		}
 	}
 	if len(p.custom) > 0 {
@@ -191,19 +191,19 @@ func (p environmentPanel) lines(w int) []string {
 		}
 		add("Cron PATH", status, "")
 		if tool := p.local.MissingTool; tool != "" {
-			note(fmt.Sprintf("%s may be missing from cron's PATH. Try %s.", environmentValue(filepath.Base(tool)), environmentValue(tool)), stylePaused)
+			note(fmt.Sprintf("%s may be missing from cron's PATH. Try %s.", environmentValue(filepath.Base(tool)), environmentValue(tool)), s.warning)
 		}
 	}
 	lines = append(lines, rule)
 	if hasDefaults {
-		note("* Expected defaults vary by cron implementation.", StyleHelp)
+		note("* Expected defaults vary by cron implementation.", s.secondary)
 	}
-	note("Manual runs use sh and gotab's environment.", StyleHelp)
+	note("Manual runs use sh and gotab's environment.", s.secondary)
 	return lines
 }
 
-func (p environmentPanel) render(w, h int) string {
-	all := p.lines(w)
+func (p environmentPanel) render(s *styles, w, h int) string {
+	all := p.lines(s, w)
 	page := max(1, h-3)
 	start := max(0, min(p.offset, len(all)-page))
 	end := min(len(all), start+page)
@@ -211,7 +211,7 @@ func (p environmentPanel) render(w, h int) string {
 	if len(all) > page {
 		position = fmt.Sprintf("  %d–%d/%d", start+1, end, len(all))
 	}
-	title := styleName.Render(truncateToWidth(environmentValue(p.job), w-len(position))) + position
+	title := s.name.Render(truncateToWidth(environmentValue(p.job), w-len(position))) + position
 	lines := append([]string{title}, all[start:end]...)
 	action := "Reveal"
 	if p.reveal {
@@ -231,5 +231,5 @@ func (p environmentPanel) render(w, h int) string {
 			help = "↑↓  " + help
 		}
 	}
-	return strings.Join(append(lines, "", StyleHelp.Render(help)), "\n")
+	return strings.Join(append(lines, "", s.secondary.Render(help)), "\n")
 }

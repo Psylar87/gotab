@@ -84,20 +84,20 @@ func nextCell(job *cron.CronJob, width int) string {
 	return nextLabel(job, next, width)
 }
 
-func jobDetails(job *cron.CronJob, w, budget int) []string {
+func (s *styles) jobDetails(job *cron.CronJob, w, budget int) []string {
 	if budget < 3 || w < 24 {
 		return nil
 	}
-	rule := styleBorder.Render(strings.Repeat("─", w))
+	rule := s.border.Render(strings.Repeat("─", w))
 	if budget < 6 {
 		return []string{rule, truncateToWidth(terminalText(job.Command), w), rule}
 	}
 	const indent = 11
 	width := w - indent
-	label := func(s string) string { return StyleHelp.Render(fitToWidth(s, indent)) }
-	status := StyleSuccess.Render("● Active")
+	label := func(text string) string { return s.secondary.Render(fitToWidth(text, indent)) }
+	status := s.success.Render("● Active")
 	if job.Stopped {
-		status = stylePaused.Render("○ Paused")
+		status = s.warning.Render("○ Paused")
 	}
 	top := []string{rule}
 	next, err := job.NextRunAt(time.Now())
@@ -110,11 +110,11 @@ func jobDetails(job *cron.CronJob, w, budget int) []string {
 		bottom = append(bottom, label("Time zone")+truncateToWidth(terminalText(zoneLabel(job, next)), width))
 	}
 	if budget >= 9 && job.Zone.Note != "" && job.Schedule != "@reboot" {
-		bottom = append(bottom, stylePaused.Render(truncateToWidth(terminalText(job.Zone.Note), w)))
+		bottom = append(bottom, s.warning.Render(truncateToWidth(terminalText(job.Zone.Note), w)))
 	}
 	bottom = append(bottom, label("Status")+status)
 	if budget >= 10 {
-		top = append(top, styleName.Render(truncateToWidth(terminalText(job.Name), w)))
+		top = append(top, s.name.Render(truncateToWidth(terminalText(job.Name), w)))
 	}
 	if budget >= 13 {
 		top = append(top, "")
@@ -148,7 +148,7 @@ func jobDetails(job *cron.CronJob, w, budget int) []string {
 		if i == 0 {
 			prefix = label("Schedule")
 		}
-		top = append(top, prefix+StyleHelp.Render(line))
+		top = append(top, prefix+s.secondary.Render(line))
 	}
 	return append(top, bottom...)
 }

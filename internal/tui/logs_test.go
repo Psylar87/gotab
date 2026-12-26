@@ -16,7 +16,7 @@ import (
 )
 
 func logModel() *Model {
-	m := &Model{CurrentView: ViewLogs}
+	m := &Model{CurrentView: ViewLogs, styles: newStyles(lipgloss.DefaultRenderer(), mocha())}
 	m.logs.name = "Test Job"
 	m.logs.data = logger.Log{Available: true, Run: &logger.Execution{
 		Started:  time.Date(2026, 12, 20, 15, 53, 36, 0, time.Local),

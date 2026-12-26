@@ -30,22 +30,22 @@ func formatDuration(d time.Duration) string {
 	}
 }
 
-func (p *logPanel) status() string {
+func (p *logPanel) status(s *styles) string {
 	switch {
 	case p.data.Running:
-		return StyleInfo.Render("Running")
+		return s.info.Render("Running")
 	case !p.data.Available:
 		return ""
 	case p.data.Run == nil:
-		return StyleHelp.Render("Unknown")
+		return s.secondary.Render("Unknown")
 	case p.data.Run.Success:
-		return StyleSuccess.Render("✓ Success")
+		return s.success.Render("✓ Success")
 	default:
-		return StyleError.Render("✗ Failed")
+		return s.failure.Render("✗ Failed")
 	}
 }
 
-func (p *logPanel) details(w int) []string {
+func (p *logPanel) details(s *styles, w int) []string {
 	run := p.data.Run
 	if run == nil {
 		return nil
@@ -53,7 +53,7 @@ func (p *logPanel) details(w int) []string {
 	var lines []string
 	add := func(label, value string) {
 		for _, part := range strings.Split(ansi.Hardwrap(terminalText(value), w-11, true), "\n") {
-			lines = append(lines, StyleHelp.Render(fitToWidth(label, 11))+part)
+			lines = append(lines, s.secondary.Render(fitToWidth(label, 11))+part)
 			label = ""
 		}
 	}
@@ -72,17 +72,19 @@ func (p *logPanel) details(w int) []string {
 	return lines
 }
 
-// Wrap only when opening or resizing. Sanitize each line before adding styles.
-func (p *logPanel) layout(w, h int) {
+// Rebuild cached lines on open, resize or theme change. Sanitize before styling.
+func (m *Model) layoutLogs() {
+	p, s := &m.logs, m.styles
+	w, h := m.contentAreaSize()
 	if w < 24 || h < 6 {
 		return
 	}
 	atEnd := p.offset > 0 && p.offset+p.page == len(p.rows)
-	status := p.status()
+	status := p.status(s)
 	name := fitToWidth(terminalText(p.name), w-lipgloss.Width(status)-1)
-	p.header = []string{styleName.Render(name) + " " + status}
-	rule := styleBorder.Render(strings.Repeat("─", w))
-	details := p.details(w)
+	p.header = []string{s.name.Render(name) + " " + status}
+	rule := s.border.Render(strings.Repeat("─", w))
+	details := p.details(s, w)
 	p.rows = nil
 	if h >= len(details)+8 {
 		if len(details) > 0 {
@@ -107,8 +109,8 @@ func (p *logPanel) layout(w, h int) {
 			p.rows = append(p.rows, strings.Split(ansi.Hardwrap(text, w, true), "\n")...)
 		}
 	}
-	addStream(StyleInfo.Bold(true).Render("Standard Output"), p.data.Stdout)
-	addStream(StyleError.Bold(true).Render("Standard Error"), p.data.Stderr)
+	addStream(s.info.Bold(true).Render("Standard Output"), p.data.Stdout)
+	addStream(s.failure.Bold(true).Render("Standard Error"), p.data.Stderr)
 	if p.data.Stdout == "" && p.data.Stderr == "" {
 		message := "No output was produced."
 		switch {
@@ -119,7 +121,7 @@ func (p *logPanel) layout(w, h int) {
 		case p.data.Run == nil:
 			message = "No output available."
 		}
-		p.rows = append(p.rows, StyleHelp.Render(message))
+		p.rows = append(p.rows, s.secondary.Render(message))
 	}
 	p.page = h - len(p.header) - 2
 	if atEnd {
@@ -150,23 +152,23 @@ func (p *logPanel) scroll(key string) {
 	p.clamp()
 }
 
-func (p *logPanel) render(w int) string {
+func (p *logPanel) render(s *styles, w int) string {
 	end := min(p.offset+p.page, len(p.rows))
 	lines := append([]string{}, p.header...)
 	lines = append(lines, p.rows[p.offset:end]...)
-	help := styleKey.Render("Esc") + StyleHelp.Render(" Back")
+	help := s.key.Render("Esc") + s.secondary.Render(" Back")
 	if len(p.rows) > p.page {
-		scroll := styleKey.Render("↑↓") + StyleHelp.Render(" Scroll")
+		scroll := s.key.Render("↑↓") + s.secondary.Render(" Scroll")
 		if w >= 60 {
-			scroll += "   " + styleKey.Render("PgUp/PgDn") + StyleHelp.Render(" Page") +
-				"   " + styleKey.Render("Home/End") + StyleHelp.Render(" Jump")
+			scroll += "   " + s.key.Render("PgUp/PgDn") + s.secondary.Render(" Page") +
+				"   " + s.key.Render("Home/End") + s.secondary.Render(" Jump")
 		}
 		help = scroll + "   " + help
 		position := fmt.Sprintf("%d–%d/%d", p.offset+1, end, len(p.rows))
 		if gap := w - lipgloss.Width(help) - len([]rune(position)); gap >= 2 {
-			help += strings.Repeat(" ", gap) + StyleHelp.Render(position)
+			help += strings.Repeat(" ", gap) + s.secondary.Render(position)
 		}
 	}
-	lines = append(lines, styleBorder.Render(strings.Repeat("─", w)), help)
+	lines = append(lines, s.border.Render(strings.Repeat("─", w)), help)
 	return strings.Join(lines, "\n")
 }

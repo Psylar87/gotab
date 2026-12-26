@@ -15,7 +15,7 @@ func (m *Model) renderJobForm() string {
 	w, h := m.contentAreaSize()
 	highlight := func(id field, value string) string {
 		if id == f.active {
-			return StyleInfo.Bold(true).Underline(true).Render(value)
+			return m.styles.selection.Bold(true).Underline(true).Render(value)
 		}
 		return value
 	}
@@ -27,7 +27,7 @@ func (m *Model) renderJobForm() string {
 	for i, label := range []string{"Daily", "Hourly", "Weekly", "Monthly", "Custom"} {
 		line := "○ " + label
 		if cron.Frequency(i) == p.Frequency {
-			line = StyleInfo.Render("◉ " + label)
+			line = m.styles.selection.Render("◉ " + label)
 		}
 		lines = append(lines, line)
 	}
@@ -57,7 +57,7 @@ func (m *Model) renderJobForm() string {
 		problem = err.Error()
 	}
 	if problem != "" {
-		lines = append(lines, StyleError.Render(truncateToWidth(terminalText(problem), w)))
+		lines = append(lines, m.styles.failure.Render(truncateToWidth(terminalText(problem), w)))
 	} else {
 		description := terminalText(cron.HumanReadable(schedule))
 		wrapped := strings.Split(ansi.Wrap(description, w, ""), "\n")
@@ -73,10 +73,10 @@ func (m *Model) renderJobForm() string {
 	}
 	lines = append(lines, "")
 	if m.external.changed {
-		lines = append(lines, stylePending.Render("External changes detected"))
+		lines = append(lines, m.styles.pending.Render("External changes detected"))
 	}
 	for _, line := range wrapSegments([]string{hint, "Enter Save", "Esc Cancel"}, "   ", w) {
-		lines = append(lines, StyleHelp.Render(line))
+		lines = append(lines, m.styles.secondary.Render(line))
 	}
 	// Collapse blank lines first on short terminals.
 	for i := len(lines) - 1; len(lines) > h && i >= 0; i-- {

@@ -62,7 +62,8 @@ func TestEnvironmentSourcesAndPathHint(t *testing.T) {
 		job: "example-tool", vars: map[string]string{"SHELL": "/bin/zsh"},
 		local: cron.LocalEnvironment{Home: "/Users/example", BrewPrefix: "/opt/homebrew", MissingTool: "/opt/homebrew/bin/example-tool"},
 	}
-	view := func() string { return ansi.Strip(p.render(72, 32)) }
+	s := newStyles(lipgloss.DefaultRenderer(), mocha())
+	view := func() string { return ansi.Strip(p.render(s, 72, 32)) }
 	for _, want := range []string{"Declared", "Detected", "Default*", "/Users/example", "/bin/zsh", "/opt/homebrew/bin/example-tool", "may be missing"} {
 		require.Contains(t, view(), want)
 	}

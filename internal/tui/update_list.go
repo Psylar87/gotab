@@ -147,7 +147,7 @@ func openSelectedJobLogs(m *Model) {
 	}
 	m.CurrentView = ViewLogs
 	m.logs = logPanel{id: job.ID, name: job.Name, data: content}
-	m.logs.layout(m.contentAreaSize())
+	m.layoutLogs()
 	m.logs.scroll("end")
 }
 

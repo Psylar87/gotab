@@ -181,8 +181,14 @@ Run `gotab --help` for a quick guide or `gotab --version` to check the build.
 | `b` | Back up the installed crontab |
 | `e` | Inspect the selected job's environment |
 | `r` / `l` | Run now / view manual run logs |
+| `t` | Preview and apply a theme for this session |
 | `?` | Show keyboard shortcuts |
 | `q` / `Ctrl+C` | Quit after confirmation |
+
+In **Themes**, use `↑`/`↓` or `k`/`j` to preview colors. `▸` marks the
+preview and `✓` marks the applied theme. Press `Enter` to apply or `Esc`
+to cancel. Navigation wraps: press `↑` from Catppuccin Mocha (the default)
+to preview Terminal Native. Restarting gotab restores Mocha.
 
 In **Job Logs**, `↑`/`↓` or `k`/`j` scroll one line, `PgUp`/`PgDn` move
 one page, and `Home`/`End` jump to the first or last available line.
@@ -352,9 +358,9 @@ for missed or repeated runs.
 <details>
 <summary>Common issues and solutions</summary>
 
-**Colors look different between terminals.** The full Catppuccin Mocha
-palette requires true color. In 256-color terminals, gotab uses a dark gray
-background and approximates the other colors.
+**Colors look different between terminals.** True color gives the closest
+match to each palette. In 256-color terminals, gotab approximates the colors.
+Choose Terminal Native to use your terminal's colors and background.
 
 **Startup reports a directory permission error.** Check the path in the
 message with `ls -ld`. Only use the suggested `chmod 700` command for a

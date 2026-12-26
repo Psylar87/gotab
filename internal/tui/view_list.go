@@ -8,7 +8,7 @@ import (
 	"github.com/charmbracelet/lipgloss"
 )
 
-var appKeys = []string{"s Save", "i Reload", "b Backup", "l Logs", "? Help", "q Quit"}
+var appKeys = []string{"s Save", "i Reload", "b Backup", "l Logs", "t Themes", "? Help", "q Quit"}
 
 func jobKeys(action string) []string {
 	return []string{"n New", "Enter Edit", "d Delete", "Space " + action, "r Run", "e Environment"}
@@ -21,7 +21,7 @@ func (s *styles) shortcutRows(w, h int, selected *cron.CronJob) []string {
 	}
 	groups := [][]string{jobKeys(action), appKeys}
 	if selected == nil {
-		groups = [][]string{{"n New", "s Save", "i Reload", "b Backup", "? Help", "q Quit"}}
+		groups = [][]string{{"n New", "s Save", "i Reload", "b Backup", "t Themes", "? Help", "q Quit"}}
 	}
 	var lines []string
 	for _, group := range groups {
@@ -33,7 +33,11 @@ func (s *styles) shortcutRows(w, h int, selected *cron.CronJob) []string {
 		lines = append(lines, wrapSegments(items, "   ", w)...)
 	}
 	if len(lines) > 3 || h < 14 {
-		return []string{s.key.Render("n") + " New   " + s.key.Render("?") + " Help   " + s.key.Render("q") + " Quit"}
+		keys := s.key.Render("n") + " New   "
+		if w >= 34 {
+			keys += s.key.Render("t") + " Themes   "
+		}
+		return []string{keys + s.key.Render("?") + " Help   " + s.key.Render("q") + " Quit"}
 	}
 	return lines
 }

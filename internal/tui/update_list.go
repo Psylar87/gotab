@@ -21,6 +21,8 @@ func handleListKeyDown(m *Model, key string) *Model {
 		m.beginForm(nil)
 	case "?":
 		m.CurrentView = ViewHelp
+	case "t":
+		m.openThemes()
 	case "enter":
 		if job := m.GetSelectedJob(); job != nil {
 			m.beginForm(job)

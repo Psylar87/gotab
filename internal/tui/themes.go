@@ -37,11 +37,6 @@ func mocha() theme {
 // Palette sources and adaptations are listed in scripts/themes.txt.
 func builtinThemes() []builtinTheme {
 	return []builtinTheme{
-		{"terminal-native", "Terminal Native", theme{
-			// Leave text, labels, borders and all backgrounds to the terminal.
-			success: "2", failure: "1", info: "6", warning: "3",
-			accent: "5", selection: "6", pending: "3", name: "4",
-		}},
 		defaultTheme(),
 		{"catppuccin-macchiato", "Catppuccin Macchiato", theme{
 			background: lipgloss.CompleteColor{TrueColor: "#24273a", ANSI256: "235", ANSI: "0"},
@@ -84,6 +79,11 @@ func builtinThemes() []builtinTheme {
 			text:       "#ebdbb2", secondary: "#d5c4a1", border: "#a89984",
 			success: "#b8bb26", failure: "#fb5944", info: "#83a598", warning: "#fabd2f",
 			accent: "#d3869b", selection: "#8ec07c", pending: "#fe8019", name: "#fabd2f",
+		}},
+		{"terminal-native", "Terminal Native", theme{
+			// Leave text, labels, borders and all backgrounds to the terminal.
+			success: "2", failure: "1", info: "6", warning: "3",
+			accent: "5", selection: "6", pending: "3", name: "4",
 		}},
 	}
 }

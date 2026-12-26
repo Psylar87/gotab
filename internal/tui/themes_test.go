@@ -14,9 +14,9 @@ import (
 
 func TestBuiltinThemes(t *testing.T) {
 	ids := []string{
-		"terminal-native", "catppuccin-mocha", "catppuccin-macchiato",
+		"catppuccin-mocha", "catppuccin-macchiato",
 		"catppuccin-frappe", "catppuccin-latte", "tokyo-night",
-		"dracula", "nord", "gruvbox-dark",
+		"dracula", "nord", "gruvbox-dark", "terminal-native",
 	}
 	entries := builtinThemes()
 	require.Len(t, entries, len(ids))
@@ -25,8 +25,8 @@ func TestBuiltinThemes(t *testing.T) {
 		require.NotEmpty(t, entry.label)
 		require.Equal(t, entry, themeByID(entry.id))
 	}
-	require.Equal(t, entries[1], themeByID(""))
-	require.Equal(t, entries[1], themeByID("unknown"))
+	require.Equal(t, entries[0], themeByID(""))
+	require.Equal(t, entries[0], themeByID("unknown"))
 }
 
 func TestBuiltinThemeRendering(t *testing.T) {

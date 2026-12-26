@@ -36,6 +36,7 @@ Options:
 
 Shortcuts:
   ?              Show keyboard shortcuts
+  t              Preview and apply a theme for this session
   u              Review pending changes
   s              Save changes with confirmation
 

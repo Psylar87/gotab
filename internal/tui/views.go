@@ -13,6 +13,8 @@ func (m *Model) contentAreaSize() (int, int) {
 	switch m.CurrentView {
 	case ViewList:
 		limit = 116
+	case ViewThemes:
+		limit = 48
 	case ViewAdd, ViewEdit:
 		limit = 44
 	case ViewEnvironment, ViewChanges:
@@ -44,6 +46,8 @@ func (m *Model) panel() (title, body string, visible bool) {
 		title, body = "External Changes", m.renderConflict()
 	case ViewHelp:
 		title, body = "Keyboard Shortcuts", m.styles.renderHelp()
+	case ViewThemes:
+		title, body = m.renderThemes(w, h)
 	case ViewEnvironment:
 		title, body = "Job Environment", m.environment.render(m.styles, w, h)
 	case ViewChanges:

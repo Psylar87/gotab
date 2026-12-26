@@ -20,10 +20,13 @@ const (
 	ViewEnvironment
 	ViewConflict
 	ViewChanges
+	ViewThemes
 )
 
 type Model struct {
 	styles        *styles
+	themeID       string
+	themeCursor   int
 	editor        *cron.Editor
 	Jobs          []*cron.CronJob
 	SelectedIndex int
@@ -51,7 +54,8 @@ type Model struct {
 
 func NewModel(editor *cron.Editor) *Model {
 	return &Model{
-		styles:        newStyles(lipgloss.DefaultRenderer(), themeByID(defaultThemeID).palette),
+		styles:        newStyles(lipgloss.DefaultRenderer(), defaultTheme().palette),
+		themeID:       defaultThemeID,
 		editor:        editor,
 		Jobs:          editor.Jobs(),
 		changes:       editor.Changes(),
@@ -91,7 +95,11 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	}
 	switch msg := msg.(type) {
 	case tea.KeyMsg:
-		m.ErrMsg, m.InfoMsg = "", ""
+		// Keep dashboard notifications, including runs that finish during preview.
+		openingThemes := m.CurrentView == ViewList && msg.String() == "t"
+		if m.CurrentView != ViewThemes && !openingThemes {
+			m.ErrMsg, m.InfoMsg = "", ""
+		}
 		if m.CurrentView == ViewList && msg.String() == "r" {
 			return m, runSelectedJob(m)
 		}
@@ -130,6 +138,8 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 func handleKeyPress(m *Model, key string) *Model {
 	switch m.CurrentView {
+	case ViewThemes:
+		m.updateThemes(key)
 	case ViewChanges:
 		m.updateReview(key)
 	case ViewConflict:

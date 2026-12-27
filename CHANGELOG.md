@@ -19,10 +19,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Press `t` on the dashboard to preview and save one of nine themes:
   four Catppuccin variants, Tokyo Night, Dracula, Nord,
   Gruvbox Dark and Terminal Native. Catppuccin Mocha remains the default.
-- First launch creates a private `config.toml` under `GOTAB_HOME` (default
-  `~/.gotab`) for theme, new job defaults, preview time zone and external
-  checks. Existing JSON theme preferences carry forward. Theme changes
-  preserve TOML comments. Set `GOTAB_THEME` for a temporary override.
+  Set `GOTAB_THEME` to try a theme for one session.
+- On first launch, gotab creates a private `config.toml` in `GOTAB_HOME`
+  (default `~/.gotab`). Saving preferences preserves comments and formatting.
+- Set the default frequency and time for new jobs and choose a time zone
+  for next-run previews.
+- Customize how often gotab checks for changes made outside the app.
 
 ### Fixed
 

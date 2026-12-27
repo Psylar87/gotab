@@ -308,9 +308,8 @@ you own them and already have full access. This fixes older `0755`
 directories without changing the files inside. With an explicit
 `GOTAB_HOME`, gotab leaves existing directory permissions alone.
 
-On first launch, gotab creates `config.toml` in the data directory. If
-only a legacy `config.json` exists, gotab copies its saved theme and
-leaves the JSON file untouched. Existing TOML takes precedence.
+On first launch, gotab creates `config.toml` in the data directory
+with these defaults:
 
 ```toml
 [appearance]

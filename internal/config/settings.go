@@ -2,7 +2,6 @@ package config
 
 import (
 	_ "embed"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"regexp"
@@ -30,22 +29,6 @@ func Defaults() Settings {
 
 var themeID = regexp.MustCompile(`^[a-z0-9][a-z0-9_-]*$`)
 var zoneName = regexp.MustCompile(`^[A-Za-z0-9_+-]+(/[A-Za-z0-9_+-]+)*$`)
-
-func migrateTheme(data []byte) ([]byte, error) {
-	var fields map[string]json.RawMessage
-	if json.Unmarshal(data, &fields) != nil || fields == nil {
-		return nil, errors.New("invalid config.json; expected a JSON object")
-	}
-	raw, ok := fields["theme"]
-	if !ok {
-		return defaultDocument, nil
-	}
-	var id string
-	if json.Unmarshal(raw, &id) != nil || !themeID.MatchString(id) || len(id) > 128 {
-		return nil, errors.New("invalid theme in config.json")
-	}
-	return updateTheme(defaultDocument, id)
-}
 
 // Decode per field so a bad setting doesn't disable unrelated preferences.
 // Never print arbitrary file contents or parser diagnostics to the terminal.

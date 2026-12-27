@@ -116,15 +116,15 @@ func TestAbortedPreferenceReplace(t *testing.T) {
 	require.Len(t, files, 1)
 }
 
-func TestLegacyThemeMigration(t *testing.T) {
+func TestPreferencesIgnoreJSON(t *testing.T) {
 	dir := privateDir(t)
-	path := filepath.Join(dir, legacyFile)
+	path := filepath.Join(dir, "config.json")
 	const old = `{"theme":"nord","other":null}`
 	require.NoError(t, os.WriteFile(path, []byte(old), 0600))
 	require.NoError(t, os.Chmod(path, 0400))
 	s, err := Load(dir)
 	require.NoError(t, err)
-	require.Equal(t, "nord", s.Theme)
+	require.Equal(t, Defaults(), s)
 	require.NoError(t, SaveTheme(dir, "dracula"))
 	s, err = Load(dir)
 	require.NoError(t, err)
@@ -135,14 +135,17 @@ func TestLegacyThemeMigration(t *testing.T) {
 	requireMode(t, path, 0400)
 }
 
-func TestBadLegacyNeverOverwritten(t *testing.T) {
+func TestInvalidJSONDoesNotBlockThemeSave(t *testing.T) {
 	dir := privateDir(t)
-	path := filepath.Join(dir, legacyFile)
-	require.NoError(t, os.WriteFile(path, []byte(`{"theme":false}`), 0600))
-	_, err := Load(dir)
-	require.ErrorContains(t, err, "config.json")
-	require.Error(t, SaveTheme(dir, "nord"))
-	require.NoFileExists(t, filepath.Join(dir, preferencesFile))
+	path := filepath.Join(dir, "config.json")
+	require.NoError(t, os.WriteFile(path, []byte("{"), 0600))
+	require.NoError(t, SaveTheme(dir, "nord"))
+	s, err := Load(dir)
+	require.NoError(t, err)
+	require.Equal(t, "nord", s.Theme)
+	data, err := os.ReadFile(path)
+	require.NoError(t, err)
+	require.Equal(t, "{", string(data))
 }
 
 func TestThemeTokenPreservation(t *testing.T) {

@@ -18,7 +18,7 @@ func (m *Model) renderJobForm() string {
 	details := []string{m.formInput(name, "Name", w), m.formInput(command, "Command", w)}
 	if job := m.form.original; job != nil && h >= 12 {
 		if job.PathMismatch {
-			details = append(details, m.formLabel("PATH", false)+s.warning.Render(truncateToWidth("Unverified metadata", w-formIndent)))
+			details = append(details, m.formLabel("PATH", false)+s.warning.Render(truncateToWidth("⚠ Unverified PATH override", w-formIndent)))
 		} else if job.CustomPath != "" {
 			details = append(details, m.formLabel("Job PATH", false)+truncateToWidth(terminalText(job.CustomPath), w-formIndent))
 		}

@@ -96,20 +96,49 @@ func nextCell(job *cron.CronJob, width int) string {
 	return nextLabel(job, next, width)
 }
 
+func (s *styles) jobStatus(stopped bool) string {
+	if stopped {
+		return s.warning.Render("○ Paused")
+	}
+	return s.success.Render("● Active")
+}
+
+func (s *styles) pathSummary(job *cron.CronJob, width int) string {
+	value, style := "Inherited", s.text
+	if job.PathMismatch {
+		value, style = "⚠ Unverified", s.warning
+	} else if job.CustomPath != "" {
+		n := strings.Count(job.CustomPath, ":") + 1
+		value, style = "Custom · 1 directory", s.info
+		if n > 1 {
+			value = fmt.Sprintf("Custom · %d directories", n)
+		}
+		if ansi.StringWidth(value) > width {
+			value = "Custom"
+		}
+	}
+	const hint = "e Inspect"
+	if width >= ansi.StringWidth(value)+2+len(hint) {
+		return style.Render(fitToWidth(value, width-len(hint))) + s.key.Render("e") + s.secondary.Render(" Inspect")
+	}
+	return style.Render(value)
+}
+
 func (s *styles) jobDetails(job *cron.CronJob, w, budget int) []string {
 	if budget < 3 || w < 24 {
 		return nil
 	}
 	rule := s.border.Render(strings.Repeat("─", w))
-	if budget < 6 {
-		return []string{rule, truncateToWidth(terminalText(job.Command), w), rule}
-	}
 	const indent = 11
 	width := w - indent
 	label := func(text string) string { return s.secondary.Render(fitToWidth(text, indent)) }
-	status := s.success.Render("● Active")
-	if job.Stopped {
-		status = s.warning.Render("○ Paused")
+	path := label("PATH") + s.pathSummary(job, width)
+	if budget < 6 {
+		rows := []string{rule, truncateToWidth(terminalText(job.Command), w), path}
+		if budget >= 4 {
+			rows = append(rows, rule)
+		}
+		return rows
 	}
 	top := []string{rule}
 	next, err := previewNext(job, time.Now())
@@ -118,22 +147,19 @@ func (s *styles) jobDetails(job *cron.CronJob, w, budget int) []string {
 		nextText = "Invalid schedule"
 	}
 	bottom := []string{label("Next run") + nextText}
-	if budget >= 7 {
+	if budget >= 8 {
 		bottom = append(bottom, label("Time zone")+truncateToWidth(terminalText(zoneLabel(job, next)), width))
 	}
 	if budget >= 9 && job.Zone.Note != "" && job.Schedule != "@reboot" {
 		bottom = append(bottom, s.warning.Render(truncateToWidth(terminalText(job.Zone.Note), w)))
 	}
-	bottom = append(bottom, label("Status")+status)
+	if budget >= 7 {
+		bottom = append(bottom, label("Status")+s.jobStatus(job.Stopped))
+	}
 	if budget >= 10 {
 		top = append(top, s.name.Render(truncateToWidth(terminalText(job.Name), w)))
 	}
-	if budget >= 13 {
-		top = append(top, "")
-		bottom = append(bottom, "", rule, "")
-	} else {
-		bottom = append(bottom, rule)
-	}
+	bottom = append(bottom, rule)
 	wrap := func(text string, limit int) []string {
 		parts := strings.Split(ansi.Wrap(terminalText(text), width, ""), "\n")
 		if len(parts) > limit {
@@ -142,9 +168,18 @@ func (s *styles) jobDetails(job *cron.CronJob, w, budget int) []string {
 		}
 		return parts
 	}
-	available := budget - len(top) - len(bottom)
+	available := budget - len(top) - len(bottom) - 1 // Reserve the PATH row.
+	if budget >= 13 {
+		// Leave room around the details, even for long commands.
+		available -= 3
+	}
 	schedule := wrap(cron.HumanReadable(job.Schedule), min(3, available-1))
 	cmd := wrap(job.Command, available-len(schedule))
+	spare := budget - len(top) - len(bottom) - 1 - len(cmd) - len(schedule)
+	if budget >= 10 && spare >= 2 {
+		top = append(top, "")
+		spare--
+	}
 	for i, line := range cmd {
 		if i == 0 {
 			top = append(top, label("Command")+line)
@@ -152,8 +187,10 @@ func (s *styles) jobDetails(job *cron.CronJob, w, budget int) []string {
 			top = append(top, strings.Repeat(" ", indent)+line)
 		}
 	}
-	if len(cmd)+len(schedule) < available && budget >= 10 {
+	top = append(top, path)
+	if spare > 0 && budget >= 10 {
 		top = append(top, "")
+		spare--
 	}
 	for i, line := range schedule {
 		prefix := strings.Repeat(" ", indent)
@@ -161,6 +198,9 @@ func (s *styles) jobDetails(job *cron.CronJob, w, budget int) []string {
 			prefix = label("Schedule")
 		}
 		top = append(top, prefix+s.secondary.Render(line))
+	}
+	if spare >= 2 {
+		bottom = append(bottom[:len(bottom)-1], "", rule)
 	}
 	return append(top, bottom...)
 }

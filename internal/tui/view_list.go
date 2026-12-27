@@ -54,11 +54,6 @@ func (m *Model) renderList() string {
 		top = append(top, s.failure.Render(truncateToWidth("Check failed: "+terminalText(m.external.readErr.Error()), w)))
 	}
 	selected := m.GetSelectedJob()
-	if selected != nil && selected.PathMismatch {
-		top = append(top, s.warning.Render(truncateToWidth("PATH metadata mismatch · e Job environment", w)))
-	} else if selected != nil && selected.CustomPath != "" {
-		top = append(top, s.secondary.Render(truncateToWidth("Custom PATH · e Job environment", w)))
-	}
 	footer := []string{s.dashboardShortcuts(w, selected)}
 	if m.ErrMsg != "" {
 		footer = append([]string{s.failure.Render(truncateToWidth("Error: "+terminalText(m.ErrMsg), w))}, footer...)
@@ -73,7 +68,12 @@ func (m *Model) renderList() string {
 	}
 	// Reserve the column header and at least one selectable row.
 	budget := h - len(top) - len(footer) - 2
-	details := s.jobDetails(selected, w, budget-min(3, len(m.Jobs)-1, max(0, budget-7)))
+	// Reserve the same space for wrapped commands as the selection moves.
+	detailRows := min(15, budget-min(3, len(m.Jobs)-1, max(0, budget-7)))
+	details := s.jobDetails(selected, w, detailRows)
+	if len(details) > 0 && len(details) < detailRows {
+		details = append(details, make([]string, detailRows-len(details))...)
+	}
 	nextWidth := 19
 	if w < 54 {
 		nextWidth = 6

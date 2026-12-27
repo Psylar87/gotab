@@ -155,7 +155,7 @@ func (m *Model) layoutReview() {
 		}
 		add("Command", job.Command)
 		if job.PathMismatch {
-			add("Job PATH", "Unverified metadata · full command preserved")
+			add("Job PATH", "⚠ Unverified · full command preserved")
 		} else if job.CustomPath != "" {
 			add("Job PATH", job.CustomPath)
 		} else if c.Kind == cron.Modified && c.Before.CustomPath != "" {

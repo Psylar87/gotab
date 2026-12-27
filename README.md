@@ -397,15 +397,15 @@ manual runs.
 <details>
 <summary>Job environment and Homebrew paths</summary>
 
-Press `e` to see the declarations above the selected job. A recognized
-**Job PATH** appears separately from the inherited `PATH`. The job's shell
-exports it before running the command, including during a manual run.
+The selected job's **PATH** row shows **Inherited**, **Custom** with a
+directory count, or **Unverified**. Press `e` to inspect Job Environment.
+A custom **Job PATH** appears separately from the inherited **Cron PATH**.
+The shell applies the custom PATH for scheduled and manual runs.
 Global PATH edits leave that override in place. If the job ID or command
 no longer matches its PATH marker, gotab flags the mismatch and shows the
 full command. A handwritten `export PATH` alone stays part of the command.
 
-For each variable,
-the last assignment before that job wins. For example:
+For each variable, the last assignment before that job wins. For example:
 
 ```cron
 PATH=/opt/homebrew/bin:/usr/bin:/bin

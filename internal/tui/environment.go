@@ -15,6 +15,7 @@ import (
 
 type environmentPanel struct {
 	job          string
+	stopped      bool
 	vars         map[string]string
 	local        cron.LocalEnvironment
 	zone         string
@@ -41,7 +42,11 @@ func (m *Model) openEnvironment() {
 		search = maps.Clone(vars)
 		search["PATH"] = job.CustomPath
 	}
-	m.environment = environmentPanel{job: job.Name, vars: vars, local: cron.InspectLocal(job.Command, search), jobPath: job.CustomPath, pathMismatch: job.PathMismatch}
+	m.environment = environmentPanel{
+		job: job.Name, stopped: job.Stopped, vars: vars,
+		local:   cron.InspectLocal(job.Command, search),
+		jobPath: job.CustomPath, pathMismatch: job.PathMismatch,
+	}
 	if job.Schedule != "@reboot" {
 		m.environment.zone = "Unknown"
 		if job.Zone.Location != nil {
@@ -105,15 +110,19 @@ var standardVariables = []string{"SHELL", "HOME", "MAILTO", "TZ", "CRON_TZ", "PA
 
 func (p environmentPanel) lines(s *styles, w int) []string {
 	w = max(w, 24)
-	const indent = 12
+	pad := ""
+	if w >= 48 {
+		pad = "  "
+	}
+	indent := 12 + len(pad)
 	var lines []string
 	rule := s.border.Render(strings.Repeat("─", w))
 	section := func(title string) {
-		lines = append(lines, rule, s.info.Render(title), "")
+		lines = append(lines, rule, s.name.Render(title))
 	}
 	note := func(value string, style lipgloss.Style) {
-		for _, part := range strings.Split(ansi.Wrap(value, w, ""), "\n") {
-			lines = append(lines, style.Render(part))
+		for _, part := range strings.Split(ansi.Wrap(value, w-len(pad), ""), "\n") {
+			lines = append(lines, pad+style.Render(part))
 		}
 	}
 	declared := s.success.Render("Declared")
@@ -125,7 +134,7 @@ func (p environmentPanel) lines(s *styles, w int) []string {
 			width -= 10
 		}
 		for _, part := range strings.Split(ansi.Wrap(value, width, ""), "\n") {
-			line := s.secondary.Render(fitToWidth(label, indent)) + part
+			line := s.secondary.Render(fitToWidth(pad+label, indent)) + part
 			if source != "" && w >= 42 {
 				line += strings.Repeat(" ", max(0, w-lipgloss.Width(line)-lipgloss.Width(source))) + source
 				source = ""
@@ -137,17 +146,30 @@ func (p environmentPanel) lines(s *styles, w int) []string {
 			lines = append(lines, strings.Repeat(" ", indent)+source)
 		}
 	}
-	section("Environment variables")
+	addPath := func(label, value, source string) {
+		for _, dir := range strings.Split(value, ":") {
+			add(label, environmentValue(dir), source)
+			label, source = "", ""
+		}
+	}
 	if p.pathMismatch {
-		note("PATH metadata could not be verified. The full command is preserved.", s.warning)
+		lines = append(lines, rule)
+		note("⚠ Unverified PATH override", s.warning.Bold(true))
+		note("This job may have been edited outside gotab.", s.text)
+		note("Your original command is intact. Review it before making changes.", s.text)
+	} else if p.jobPath != "" {
+		section("Job PATH")
+		addPath("Custom", p.jobPath, "")
+		note("Scheduled and manual runs both apply this PATH.", s.secondary)
 	}
-	if p.jobPath != "" {
-		add("Job PATH", terminalText(p.jobPath), s.info.Render("Custom"))
-		note("This job exports its own PATH before running the command.", s.secondary)
-	}
+	section("Environment Variables")
 	hasDefaults := false
 	for _, key := range standardVariables {
 		value, set := p.vars[key]
+		label := key
+		if key == "PATH" && p.jobPath != "" {
+			label = "Cron PATH"
+		}
 		if !set {
 			if key == "HOME" && p.local.Home != "" {
 				add(key, environmentValue(p.local.Home), detected)
@@ -155,7 +177,7 @@ func (p environmentPanel) lines(s *styles, w int) []string {
 			}
 			defaults := map[string]string{"SHELL": "/bin/sh", "HOME": "User home", "MAILTO": "Current user", "PATH": "System default"}
 			if fallback, ok := defaults[key]; ok {
-				add(key, fallback, inferred)
+				add(label, fallback, inferred)
 				hasDefaults = true
 			}
 			continue
@@ -164,11 +186,7 @@ func (p environmentPanel) lines(s *styles, w int) []string {
 		case key == "MAILTO" && value == "":
 			add(key, "Disabled (empty)", declared)
 		case key == "PATH":
-			label, source := key, declared
-			for _, dir := range strings.Split(value, ":") {
-				add(label, environmentValue(dir), source)
-				label, source = "", ""
-			}
+			addPath(label, value, declared)
 		default:
 			add(key, environmentValue(value), declared)
 		}
@@ -183,14 +201,14 @@ func (p environmentPanel) lines(s *styles, w int) []string {
 		}
 	}
 	if len(p.custom) > 0 {
-		section("Other declarations")
+		section("Other Declarations")
 	}
 	for _, key := range p.custom {
 		value := "(hidden)"
 		if p.reveal {
 			value = environmentValue(p.vars[key])
 		}
-		lines = append(lines, strings.Split(ansi.Wrap(key+" = "+value, w, ""), "\n")...)
+		note(key+" = "+value, s.text)
 	}
 	if prefix := p.local.BrewPrefix; prefix != "" {
 		section("Homebrew")
@@ -216,7 +234,7 @@ func (p environmentPanel) lines(s *styles, w int) []string {
 	if hasDefaults {
 		note("* Expected defaults vary by cron implementation.", s.secondary)
 	}
-	note("Manual runs use sh and gotab's environment.", s.secondary)
+	note("Manual runs start with sh and gotab's environment.", s.secondary)
 	return lines
 }
 
@@ -229,7 +247,11 @@ func (p environmentPanel) render(s *styles, w, h int) string {
 	if len(all) > page {
 		position = fmt.Sprintf("  %d–%d/%d", start+1, end, len(all))
 	}
-	title := s.name.Render(truncateToWidth(environmentValue(p.job), w-len(position))) + position
+	status := s.jobStatus(p.stopped)
+	if w-lipgloss.Width(status+position) < 10 {
+		position = ""
+	}
+	title := s.name.Render(fitToWidth(environmentValue(p.job), w-lipgloss.Width(status+position))) + status + s.secondary.Render(position)
 	lines := append([]string{title}, all[start:end]...)
 	action := "Reveal"
 	if p.reveal {

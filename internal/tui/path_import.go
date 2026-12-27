@@ -1,8 +1,10 @@
 package tui
 
 import (
+	"errors"
 	"os"
 	"reflect"
+	"strings"
 
 	"github.com/Psylar87/gotab/internal/pathlist"
 	tea "github.com/charmbracelet/bubbletea"
@@ -29,8 +31,17 @@ func (p *pathManager) openImport() tea.Cmd {
 	}
 	req := &pathRequest{dirs: p.directories(), submit: true}
 	p.pending = req
+	job := p.job != nil
 	return func() tea.Msg {
 		options, err := pathlist.ImportOptions(req.dirs, value)
+		if job {
+			for i := range options {
+				if strings.Contains(options[i].Dir, "%") {
+					options[i].Invalid = true
+					options[i].Err = errors.New(jobPercentError)
+				}
+			}
+		}
 		return pathScanned{req, options, err}
 	}
 }

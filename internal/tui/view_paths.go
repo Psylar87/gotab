@@ -91,7 +91,7 @@ func pathSummary(entries []pathlist.Entry, w int) string {
 	return truncateToWidth(summary, w)
 }
 
-func pathFooter(s *styles, w int, global bool) []string {
+func pathFooter(s *styles, w int, save string) []string {
 	rows := [][]string{
 		{"↑↓ Navigate", "a Add", "Enter Edit", "d Remove"},
 		{"K/J Reorder", "v Preview", "? Help", "Esc Back"},
@@ -103,11 +103,11 @@ func pathFooter(s *styles, w int, global bool) []string {
 		rows[0] = []string{"↑↓ Move", "a Add", "↵ Edit", "d Remove"}
 		rows[1] = []string{"K/J Up/Dn", "v View", "? Help", "Esc Back"}
 	}
-	if global {
+	if save != "" {
 		if w >= 54 {
-			rows[1] = []string{"K/J Reorder", "v Preview", "? Help", "s Stage", "Esc Back"}
+			rows[1] = []string{"K/J Reorder", "v Preview", "? Help", save, "Esc Back"}
 		} else {
-			rows[1][1] = "s Stage"
+			rows[1][1] = save
 		}
 	}
 	widths := make([]int, len(rows[0]))
@@ -149,9 +149,14 @@ func pathKeys(s *styles, w int, labels ...string) string {
 
 func (p *pathManager) render(s *styles, w, h int) (string, string) {
 	switch p.screen {
+	case pathJobStart:
+		return "Customize Job PATH", p.jobStart(s, w, h)
 	case pathScopes:
 		return "PATH Scopes", p.renderScopes(s, w, h)
 	case pathList:
+		if p.job != nil {
+			return "Job PATH Manager", p.renderList(s, w, h)
+		}
 		return "PATH Manager", p.renderList(s, w, h)
 	case pathImport:
 		return "Import Terminal PATH", p.renderImport(s, w, h)
@@ -181,6 +186,12 @@ func (p *pathManager) render(s *styles, w, h int) (string, string) {
 		}
 		if p.screen == pathStage {
 			action = "Enter Stage"
+			if p.job != nil {
+				action = "Enter Apply"
+				if len(p.job.omittedSystemDirs()) > 0 {
+					action = "y Apply"
+				}
+			}
 		}
 		if p.pending != nil {
 			action = "Checking…"
@@ -212,10 +223,16 @@ func (p *pathManager) renderList(s *styles, w, h int) string {
 	if w >= 30 {
 		footer = []string{pathKeys(s, w, "a Add", "i Import", "? Help", "Esc Back")}
 	}
+	save := ""
+	if p.global != nil {
+		save = "s Stage"
+	} else if p.job != nil {
+		save = "s Review"
+	}
 	if w >= 36 && n > 0 {
-		footer = pathFooter(s, w, p.global != nil)
-	} else if p.global != nil && n > 0 {
-		footer = []string{pathKeys(s, w, "a Add", "s Stage", "Esc Back")}
+		footer = pathFooter(s, w, save)
+	} else if save != "" && n > 0 {
+		footer = []string{pathKeys(s, w, "a Add", save, "Esc Back")}
 	}
 	if h >= 23 {
 		footer = append([]string{""}, footer...)
@@ -256,6 +273,14 @@ func (p *pathManager) renderList(s *styles, w, h int) string {
 			source = fitToWidth(source, w-18) + fmt.Sprintf("%18s", jobCount(len(scope.JobIDs)))
 		}
 		lines = append([]string{s.secondary.Render(source), rule}, lines...)
+	}
+	if p.job != nil && h >= 12 {
+		source := terminalText(p.job.name)
+		if p.job.current != "" {
+			hint := "R Restore inheritance"
+			source = fitToWidth(source, w-len(hint)) + hint
+		}
+		lines = append([]string{s.secondary.Render(truncateToWidth(source, w)), rule}, lines...)
 	}
 	if n == 0 {
 		lines = append(lines, "No directories. a Add")
@@ -391,6 +416,9 @@ func (p *pathManager) renderInput(s *styles, w, h int) (string, string) {
 
 func (p *pathManager) reference(s *styles, w, h int) (string, []string) {
 	if p.screen == pathStage {
+		if p.job != nil {
+			return "Review Job PATH", p.jobReview(s, w)
+		}
 		return "Review PATH Changes", p.stageLines(s, w, h)
 	}
 	if p.screen == pathHelp {
@@ -406,6 +434,12 @@ func (p *pathManager) reference(s *styles, w, h int) (string, []string) {
 				lines = append(lines, s.key.Render("R      ")+"Restore default")
 			}
 		}
+		if p.job != nil {
+			lines = append(lines, s.key.Render("s      ")+"Review job PATH")
+			if p.job.current != "" {
+				lines = append(lines, s.key.Render("R      ")+"Use inherited PATH")
+			}
+		}
 		return "PATH Shortcuts", lines
 	}
 	title, result := "PATH Preview", p.draft
@@ -419,7 +453,11 @@ func (p *pathManager) reference(s *styles, w, h int) (string, []string) {
 		return title, []string{"No directories"}
 	}
 	lines := []string{s.name.Render("Generated PATH"), ""}
-	for _, line := range pathWrap("PATH="+result.Value, w) {
+	value := "PATH=" + result.Value
+	if p.job != nil {
+		value = "export PATH='" + result.Value + "'"
+	}
+	for _, line := range pathWrap(value, w) {
 		lines = append(lines, s.text.Render(line))
 	}
 	var warnings []string

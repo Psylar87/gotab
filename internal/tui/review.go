@@ -157,6 +157,13 @@ func (m *Model) layoutReview() {
 		if job.PathMismatch {
 			add("Job PATH", "⚠ Unverified · full command preserved")
 		} else if job.CustomPath != "" {
+			if c.Kind == cron.Modified && c.Before.CustomPath != job.CustomPath {
+				old := c.Before.CustomPath
+				if old == "" {
+					old = "Inherited"
+				}
+				add("Old PATH", old)
+			}
 			add("Job PATH", job.CustomPath)
 			for _, entry := range c.PathConcerns {
 				for _, reason := range pathWarnings(entry) {

@@ -31,6 +31,22 @@ func (m *Model) openGlobalPaths(home string) tea.Cmd {
 
 func (m *Model) leavePaths() {
 	p := m.paths
+	if p.job != nil {
+		p.pending = nil
+		m.CurrentView = ViewAdd
+		m.form.zone = m.editor.AppendZone()
+		if m.form.original != nil {
+			m.CurrentView = ViewEdit
+			for _, job := range m.Jobs {
+				if job.ID == m.form.original.ID {
+					m.form.zone = job.Zone
+					break
+				}
+			}
+		}
+		m.resizeForm()
+		return
+	}
 	if p.global != nil && len(p.global.scopes) > 1 {
 		p.show(pathScopes)
 		return
@@ -71,7 +87,7 @@ func (p *pathManager) scopeKey(key string) tea.Cmd {
 }
 
 func (p *pathManager) systemRemoval() bool {
-	if p.global == nil || len(p.draft.Entries) == 0 {
+	if (p.global == nil && p.job == nil) || len(p.draft.Entries) == 0 {
 		return false
 	}
 	dir := p.draft.Entries[p.index].Dir
@@ -120,6 +136,10 @@ func (m *Model) finishPathChange(msg tea.Msg) {
 			return
 		}
 		p.pending = nil
+		if p.job != nil {
+			m.finishJobPath(msg)
+			return
+		}
 		if msg.err != nil {
 			p.problem = msg.err.Error()
 			return

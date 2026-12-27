@@ -34,7 +34,7 @@ func TestScheduleBuilder(t *testing.T) {
 	require.Contains(t, view, "Runs every day at 2:00 AM")
 	require.Equal(t, 80, lipgloss.Width(view))
 	require.Equal(t, 24, lipgloss.Height(view))
-	press(m, tea.KeyDown, tea.KeyDown, tea.KeyTab, tea.KeyDown, tea.KeyTab, tea.KeyDown)
+	press(m, tea.KeyTab, tea.KeyDown, tea.KeyDown, tea.KeyTab, tea.KeyDown, tea.KeyTab, tea.KeyDown)
 	require.Contains(t, m.View(), "Runs every Tuesday at 3:00 AM")
 	press(m, tea.KeyEnter)
 	require.Len(t, m.Jobs, 1)
@@ -63,8 +63,8 @@ func TestNewRebootAndCustomSchedules(t *testing.T) {
 	m.beginForm(nil)
 	m.form.inputs[name].SetValue("Startup")
 	m.form.inputs[command].SetValue("echo ready")
-	press(m, tea.KeyTab, tea.KeyTab, tea.KeyLeft, tea.KeyLeft)
-	require.Equal(t, []field{name, command, frequency}, m.form.fields())
+	press(m, tea.KeyTab, tea.KeyTab, tea.KeyTab, tea.KeyLeft, tea.KeyLeft)
+	require.Equal(t, []field{name, command, jobPath, frequency}, m.form.fields())
 	require.Contains(t, ansi.Strip(m.View()), "◉ Reboot")
 	require.Contains(t, m.View(), "when cron restarts")
 	require.Equal(t, "@reboot", m.form.schedule())
@@ -77,7 +77,7 @@ func TestNewRebootAndCustomSchedules(t *testing.T) {
 	m.beginForm(nil)
 	m.form.inputs[name].SetValue("Second")
 	m.form.inputs[command].SetValue("echo second")
-	press(m, tea.KeyTab, tea.KeyTab, tea.KeyLeft)
+	press(m, tea.KeyTab, tea.KeyTab, tea.KeyTab, tea.KeyLeft)
 	require.Empty(t, m.form.schedule())
 	for _, label := range []string{"Tab Edit expression", "Enter a cron expression", "*/15 * * * *", "@reboot"} {
 		require.Contains(t, ansi.Strip(m.View()), label)
@@ -148,7 +148,7 @@ func TestFormPreviewUsesDraftPosition(t *testing.T) {
 	require.NotContains(t, view(), "Asia/Tokyo")
 	m.form.inputs[name].SetValue("Example")
 	m.form.inputs[command].SetValue("echo hello")
-	press(m, tea.KeyTab, tea.KeyTab, tea.KeyLeft, tea.KeyTab)
+	press(m, tea.KeyTab, tea.KeyTab, tea.KeyTab, tea.KeyLeft, tea.KeyTab)
 	require.Contains(t, view(), "▸ Expression")
 	m.form.inputs[expression].SetValue("0 5 * *")
 	require.Contains(t, view(), "! expected five cron fields")
@@ -197,7 +197,7 @@ func TestFormLayoutAndFocus(t *testing.T) {
 	}
 	press(m, tea.KeyHome)
 	require.Contains(t, ansi.Strip(m.View()), "echo 長い")
-	press(m, tea.KeyTab)
+	press(m, tea.KeyTab, tea.KeyTab)
 	require.Contains(t, ansi.Strip(m.View()), "←→ Frequency")
 	press(m, tea.KeyRight)
 	require.Contains(t, ansi.Strip(m.View()), "◉ Monthly")
@@ -229,7 +229,15 @@ func TestFormClockAndFooter(t *testing.T) {
 		for width := 24; width <= w; width++ {
 			footer := ansi.Strip(m.formKeys(width))
 			require.Equal(t, width, lipgloss.Width(footer))
-			require.Contains(t, footer, "Enter Save")
+			if id == jobPath {
+				if width < 34 {
+					require.Contains(t, footer, "Enter PATH")
+				} else {
+					require.Contains(t, footer, "Enter Manage")
+				}
+			} else {
+				require.Contains(t, footer, "Enter Save")
+			}
 			require.Equal(t, footer, strings.TrimSpace(footer))
 		}
 	}

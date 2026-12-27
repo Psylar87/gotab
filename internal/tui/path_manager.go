@@ -26,9 +26,10 @@ const (
 	pathImportReview
 	pathScopes
 	pathStage
+	pathJobStart
 )
 
-// Only an explicitly bound global draft can propose edits to the editor.
+// Global changes target the editor. Job changes return to the open form.
 type pathManager struct {
 	home            string
 	original, draft pathlist.Result
@@ -41,6 +42,7 @@ type pathManager struct {
 	candidate       pathlist.Result
 	imports         pathSelection
 	global          *globalPaths
+	job             *jobPaths
 }
 
 func newPathManager(home string, dirs []string) (*pathManager, error) {
@@ -121,6 +123,10 @@ func (p *pathManager) checkInput(submit bool) tea.Cmd {
 	add, err := pathlist.Parse(p.input.Value(), p.home)
 	if err != nil {
 		p.problem = err.Error()
+		return nil
+	}
+	if p.job != nil && strings.Contains(strings.Join(add, ":"), "%") {
+		p.problem = jobPercentError
 		return nil
 	}
 	dirs := p.directories()
@@ -236,6 +242,8 @@ func (m *Model) updatePaths(k tea.KeyMsg) tea.Cmd {
 	w, h := m.contentAreaSize()
 	if isEscKey(key) {
 		switch p.screen {
+		case pathJobStart:
+			m.leavePaths()
 		case pathScopes:
 			p.pending = nil
 			m.CurrentView = ViewList
@@ -258,6 +266,11 @@ func (m *Model) updatePaths(k tea.KeyMsg) tea.Cmd {
 		return nil
 	}
 	switch p.screen {
+	case pathJobStart:
+		if key == "R" && p.job.current != "" {
+			return m.reviewJobPath(true)
+		}
+		return p.startJobKey(key)
 	case pathScopes:
 		return p.scopeKey(key)
 	case pathImport:
@@ -265,6 +278,9 @@ func (m *Model) updatePaths(k tea.KeyMsg) tea.Cmd {
 	case pathInput:
 		return p.updateInput(k)
 	case pathList:
+		if p.job != nil && (key == "s" || key == "R") {
+			return m.reviewJobPath(key == "R")
+		}
 		if p.global != nil {
 			switch key {
 			case "s":
@@ -281,6 +297,9 @@ func (m *Model) updatePaths(k tea.KeyMsg) tea.Cmd {
 		}
 	case pathRemove:
 		if (p.systemRemoval() && key == "y") || (!p.systemRemoval() && key == "enter") {
+			if p.job != nil && p.systemRemoval() {
+				p.job.confirmed = append(p.job.confirmed, p.draft.Entries[p.index].Dir)
+			}
 			dirs := slices.Delete(p.directories(), p.index, p.index+1)
 			p.show(pathList)
 			if len(dirs) == 0 {
@@ -291,9 +310,20 @@ func (m *Model) updatePaths(k tea.KeyMsg) tea.Cmd {
 			return p.pending.check
 		}
 	case pathReview, pathPreview, pathHelp, pathImportReview, pathStage:
+		if p.screen == pathStage && p.job != nil && len(p.job.omittedSystemDirs()) > 0 {
+			if key == "enter" {
+				return nil
+			}
+			if key == "y" {
+				return m.reviewJobPath(p.job.reset)
+			}
+		}
 		switch key {
 		case "enter":
 			if p.screen == pathStage {
+				if p.job != nil {
+					return m.reviewJobPath(p.job.reset)
+				}
 				return m.proposePath(p.global.reset)
 			}
 			if p.screen == pathImportReview {

@@ -389,8 +389,27 @@ Review missing directories and permission warnings carefully. Anyone
 who can write to a search directory may be able to replace programs.
 gotab blocks unsafe entries such as world-writable directories and relative
 paths. If an existing scope cannot be safely edited, its text is preserved;
-inspect it with `crontab -e`. Changes do not affect your terminal PATH or
-manual runs.
+inspect it with `crontab -e`. Global changes do not affect your terminal
+PATH or manual runs.
+
+**Set PATH for one job**
+
+In New Job or Edit Job, press `Tab` to reach **Job PATH**, then `Enter`.
+Jobs inherit the PATH above them by default. Copy it or start empty and
+add directories manually or import selected ones. If no PATH is declared,
+gotab offers `/usr/bin:/bin` as a starting point. A custom copy stays
+independent of later global edits.
+
+Press `s` to review the job's PATH, then `Enter` to apply it to the form.
+Use `y` when prompted to confirm removing system directories. To restore
+inheritance, open the job's PATH again and press `R`. Save the job form
+to stage both changes together, or press `Esc` in the form to discard them.
+The dashboard still requires a separate save and confirmation.
+
+The job runs a native `export PATH='…';` before its command. This requires
+sh, bash, dash or zsh in `/bin` or `/usr/bin`. Cron treats `%` as input,
+so custom directories cannot contain it. The export runs after shell
+startup and can change the initial exit status seen by the command.
 
 </details>
 

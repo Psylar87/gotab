@@ -103,19 +103,24 @@ func (s *styles) jobStatus(stopped bool) string {
 	return s.success.Render("● Active")
 }
 
+func customPathSummary(path string, width int) string {
+	n := strings.Count(path, ":") + 1
+	value := "Custom · 1 directory"
+	if n > 1 {
+		value = fmt.Sprintf("Custom · %d directories", n)
+	}
+	if ansi.StringWidth(value) > width {
+		return "Custom"
+	}
+	return value
+}
+
 func (s *styles) pathSummary(job *cron.CronJob, width int) string {
 	value, style := "Inherited", s.text
 	if job.PathMismatch {
 		value, style = "⚠ Unverified", s.warning
 	} else if job.CustomPath != "" {
-		n := strings.Count(job.CustomPath, ":") + 1
-		value, style = "Custom · 1 directory", s.info
-		if n > 1 {
-			value = fmt.Sprintf("Custom · %d directories", n)
-		}
-		if ansi.StringWidth(value) > width {
-			value = "Custom"
-		}
+		value, style = customPathSummary(job.CustomPath, width), s.info
 	}
 	const hint = "e Inspect"
 	if width >= ansi.StringWidth(value)+2+len(hint) {

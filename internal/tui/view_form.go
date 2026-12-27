@@ -16,13 +16,7 @@ func (m *Model) renderJobForm() string {
 	w, h := m.contentAreaSize()
 	s := m.styles
 	details := []string{m.formInput(name, "Name", w), m.formInput(command, "Command", w)}
-	if job := m.form.original; job != nil && h >= 12 {
-		if job.PathMismatch {
-			details = append(details, m.formLabel("PATH", false)+s.warning.Render(truncateToWidth("⚠ Unverified PATH override", w-formIndent)))
-		} else if job.CustomPath != "" {
-			details = append(details, m.formLabel("Job PATH", false)+truncateToWidth(terminalText(job.CustomPath), w-formIndent))
-		}
-	}
+	details = append(details, m.formPathRow(w))
 	schedule := m.scheduleRows(w, h)
 	footer := []string{m.formKeys(w)}
 	if m.external.changed {
@@ -225,6 +219,12 @@ func (m *Model) previewRows(w, room int) []string {
 
 func (m *Model) formKeys(w int) string {
 	key := m.styles.key.Render
+	if m.form.active == jobPath {
+		if w < 34 {
+			return spreadShortcuts(w, []string{key("Tab"), key("Enter") + " PATH", key("Esc")})
+		}
+		return spreadShortcuts(w, []string{key("Tab") + " Next", key("Enter") + " Manage", key("Esc") + " Cancel"})
+	}
 	hints := []string{key("Shift+Tab") + " Previous"}
 	switch m.form.active {
 	case frequency:

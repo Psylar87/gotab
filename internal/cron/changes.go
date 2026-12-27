@@ -60,7 +60,7 @@ func (e *Editor) replace(index int, job *CronJob) error {
 			e.entries[index] = original
 			return nil
 		}
-		line.managed = original.managed || original.job.Name != job.Name || original.job.Command != job.Command
+		line.managed = original.managed || job.CustomPath != "" || original.job.Name != job.Name || original.job.Command != job.Command
 	}
 	line.job = job
 	line.render()
@@ -71,8 +71,8 @@ func (e *Editor) replace(index int, job *CronJob) error {
 		// Recheck jobs whose execution is changing. An unsafe directory must
 		// never prevent pausing a job or editing unrelated declarations.
 		base := e.original[job.ID].job
-		if job.Stopped || (base != nil && !base.Stopped && base.Command == job.Command &&
-			base.Schedule == job.Schedule && base.CustomPath == job.CustomPath) {
+		unchangedPath := base != nil && base.CustomPath == job.CustomPath
+		if unchangedPath && (job.Stopped || (!base.Stopped && base.Command == job.Command && base.Schedule == job.Schedule)) {
 			line.pathCheck = nil
 		} else if line.pathCheck == nil || line.pathCheck.Value != job.CustomPath {
 			result, err := pathlist.Check(strings.Split(job.CustomPath, ":"))

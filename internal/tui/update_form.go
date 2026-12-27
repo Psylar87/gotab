@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/Psylar87/gotab/internal/cron"
+	"github.com/Psylar87/gotab/internal/pathlist"
 	"github.com/charmbracelet/bubbles/cursor"
 	"github.com/charmbracelet/bubbles/textinput"
 	tea "github.com/charmbracelet/bubbletea"
@@ -21,6 +22,7 @@ const (
 	monthDay
 	hour
 	minute
+	jobPath
 )
 
 type jobForm struct {
@@ -32,6 +34,7 @@ type jobForm struct {
 	zone     cron.ScheduleZone
 	problem  string
 	digit    string
+	path     *pathlist.Result
 }
 
 func (m *Model) beginForm(job *cron.CronJob) {
@@ -85,7 +88,7 @@ func (m *Model) resizeForm() {
 }
 
 func (f *jobForm) fields() []field {
-	fields := []field{name, command, frequency}
+	fields := []field{name, command, jobPath, frequency}
 	switch f.preset.Frequency {
 	case cron.Custom:
 		return append(fields, expression)
@@ -202,6 +205,9 @@ func (m *Model) updateForm(msg tea.Msg) tea.Cmd {
 			f.focus(fields[(slices.Index(fields, f.active)+delta+len(fields))%len(fields)])
 			return nil
 		case "enter":
+			if f.active == jobPath {
+				return m.openJobPaths()
+			}
 			if f.preset.Frequency == cron.Custom && f.schedule() == "" {
 				f.focus(expression)
 				f.problem = "Enter a cron expression or shortcut"
@@ -211,7 +217,16 @@ func (m *Model) updateForm(msg tea.Msg) tea.Cmd {
 			if f.original != nil {
 				id = f.original.ID
 			}
-			if err := m.editor.Put(id, f.value(name), f.value(command), f.schedule()); err != nil {
+			var err error
+			if f.path == nil {
+				err = m.editor.Put(id, f.value(name), f.value(command), f.schedule())
+			} else if m.external.changed {
+				f.problem = "Crontab changed externally. Reload before staging."
+				return nil
+			} else {
+				err = m.editor.PutWithPath(id, f.value(name), f.value(command), f.schedule(), *f.path)
+			}
+			if err != nil {
 				f.problem = err.Error()
 				return nil
 			}
@@ -222,6 +237,12 @@ func (m *Model) updateForm(msg tea.Msg) tea.Cmd {
 			m.CurrentView = ViewList
 			return nil
 		default:
+			if f.active == jobPath {
+				if key == "right" || key == " " {
+					return m.openJobPaths()
+				}
+				return nil
+			}
 			// Allow typing directly into a blank Custom schedule. Space
 			// still cycles frequencies; existing expressions need Tab.
 			if f.active == frequency && f.preset.Frequency == cron.Custom &&

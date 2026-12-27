@@ -60,6 +60,9 @@ func zoneLabel(job *cron.CronJob, next time.Time) string {
 	if loc == nil {
 		return "Invalid CRON_TZ"
 	}
+	if display := job.Zone.Display; display != nil && display.String() != loc.String() {
+		return display.String() + " (schedule: " + loc.String() + ")"
+	}
 	if next.IsZero() {
 		next = time.Now().In(loc)
 	}
@@ -70,8 +73,17 @@ func zoneLabel(job *cron.CronJob, next time.Time) string {
 	return fmt.Sprintf("%s (%s)", loc, abbr)
 }
 
+// Convert only after matching the cron expression in the scheduling zone.
+func previewNext(job *cron.CronJob, now time.Time) (time.Time, error) {
+	next, err := job.NextRunAt(now)
+	if job.Zone.Display != nil && !next.IsZero() {
+		next = next.In(job.Zone.Display)
+	}
+	return next, err
+}
+
 func nextCell(job *cron.CronJob, width int) string {
-	next, err := job.NextRunAt(time.Now())
+	next, err := previewNext(job, time.Now())
 	if err != nil {
 		return "—"
 	}
@@ -100,7 +112,7 @@ func (s *styles) jobDetails(job *cron.CronJob, w, budget int) []string {
 		status = s.warning.Render("○ Paused")
 	}
 	top := []string{rule}
-	next, err := job.NextRunAt(time.Now())
+	next, err := previewNext(job, time.Now())
 	nextText := nextLabel(job, next, width)
 	if err != nil {
 		nextText = "Invalid schedule"

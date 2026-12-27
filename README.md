@@ -254,7 +254,7 @@ or `s` to confirm saving the entire draft.
 <details>
 <summary>Edits made outside gotab</summary>
 
-While open, gotab checks the installed crontab every 30 seconds, including
+By default, gotab checks the installed crontab every 30 seconds, including
 when another tool clears it. A change on the dashboard opens a notice.
 `Esc` keeps your draft and leaves a warning on the dashboard. If you're
 editing a form, the check leaves the form open. Press `i` on the dashboard
@@ -308,9 +308,35 @@ you own them and already have full access. This fixes older `0755`
 directories without changing the files inside. With an explicit
 `GOTAB_HOME`, gotab leaves existing directory permissions alone.
 
-When you apply a theme, gotab saves it in `config.json` inside the data
-directory, for example `{"theme":"terminal-native"}`. Previewing or canceling
-doesn't create a file. A valid `GOTAB_THEME` overrides the saved theme and
+On first launch, gotab creates `config.toml` in the data directory. If
+only a legacy `config.json` exists, gotab copies its saved theme and
+leaves the JSON file untouched. Existing TOML takes precedence.
+
+```toml
+[appearance]
+theme = "catppuccin-mocha"
+
+[scheduling]
+default_frequency = "daily"
+default_time = "02:00"
+timezone = "system"
+
+[editor]
+external_check_interval = 30
+```
+
+Restart gotab after editing. New jobs accept `daily`, `hourly` (minute
+only), `weekly` (Monday), `monthly` (first day), `reboot` or `custom`
+(empty expression). Use `HH:MM` in 24-hour time. These defaults leave
+existing jobs unchanged. The polling interval is in seconds (1–86400).
+Saving always checks the installed crontab again.
+
+`timezone = "system"` follows the OS. Use an IANA name like `UTC` to
+display upcoming runs in another zone. The schedule still uses cron's
+clock. Supported `CRON_TZ` declarations take precedence in the preview.
+
+Applying a theme updates only its value, preserving comments and other
+settings. A valid `GOTAB_THEME` overrides the saved theme and
 keeps changes temporary until you exit. Unknown overrides are ignored with
 a warning. `NO_COLOR` affects rendering only.
 
@@ -318,8 +344,8 @@ Theme IDs: `catppuccin-mocha`, `catppuccin-macchiato`, `catppuccin-frappe`,
 `catppuccin-latte`, `tokyo-night`, `dracula`, `nord`, `gruvbox-dark` and
 `terminal-native`.
 
-gotab writes `config.json` atomically with mode `0600` and preserves other
-JSON fields. It removes excess permissions from your own regular file,
+gotab writes `config.toml` atomically with mode `0600`.
+It removes excess permissions from your own regular file,
 respects read-only files and rejects links, other owners and files larger
 than 64 KiB. If the file is invalid or inaccessible, gotab warns you and
 leaves its contents intact. You can still change themes for the session.

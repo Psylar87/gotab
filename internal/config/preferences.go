@@ -2,8 +2,8 @@ package config
 
 import (
 	"crypto/rand"
-	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"os"
 	"unicode/utf8"
@@ -12,23 +12,30 @@ import (
 )
 
 const (
-	preferencesFile = "config.json"
+	preferencesFile = "config.toml"
+	legacyFile      = "config.json"
 	maxPreferences  = 64 << 10
 )
 
 type preferences struct {
-	fields   map[string]json.RawMessage
-	theme    string
+	data     []byte
 	original unix.Stat_t
 }
 
-func LoadTheme(path string) (string, error) {
+func Load(path string) (Settings, error) {
+	settings := Defaults()
 	dir, err := preferenceDir(path)
 	if err != nil {
-		return "", err
+		return settings, err
 	}
 	p, err := readPreferences(int(dir.Fd()))
-	return p.theme, errors.Join(err, closeDir(dir))
+	if err == nil {
+		settings, err = decodeSettings(p.data)
+		if err == nil && p.original.Nlink == 0 {
+			err = replacePreferences(dir, p.original, p.data)
+		}
+	}
+	return settings, errors.Join(err, closeDir(dir))
 }
 
 func SaveTheme(path, id string) (err error) {
@@ -43,20 +50,16 @@ func SaveTheme(path, id string) (err error) {
 		return err
 	}
 	if p.original.Nlink != 0 && p.original.Mode&0200 == 0 {
-		return errors.New("read-only config.json")
+		return errors.New("read-only config.toml")
 	}
-	p.fields["theme"], err = json.Marshal(id)
+	data, err := updateTheme(p.data, id)
 	if err != nil {
 		return err
 	}
-	data, err := json.Marshal(p.fields)
-	if err != nil {
-		return err
+	if len(data) > maxPreferences {
+		return errors.New("config.toml exceeds 64 KiB")
 	}
-	if len(data)+1 > maxPreferences {
-		return errors.New("config.json exceeds 64 KiB")
-	}
-	return replacePreferences(dir, p.original, append(data, '\n'))
+	return replacePreferences(dir, p.original, data)
 }
 
 // Pin all file operations to the same verified private directory.
@@ -72,54 +75,72 @@ func preferenceDir(path string) (*os.File, error) {
 	return dir, nil
 }
 
-func preferenceStat(fd int) (unix.Stat_t, error) {
+func preferenceStat(fd int, file string) (unix.Stat_t, error) {
 	var st unix.Stat_t
-	err := unix.Fstatat(fd, preferencesFile, &st, unix.AT_SYMLINK_NOFOLLOW)
+	err := unix.Fstatat(fd, file, &st, unix.AT_SYMLINK_NOFOLLOW)
 	if errors.Is(err, unix.ENOENT) {
 		return unix.Stat_t{}, nil
 	}
 	if err != nil {
 		return unix.Stat_t{}, err
 	}
-	return st, checkPreferences(st, os.Geteuid())
+	if err := checkPreferences(st, os.Geteuid()); err != nil {
+		return st, fmt.Errorf("%s %w", file, err)
+	}
+	return st, nil
 }
 
 func checkPreferences(st unix.Stat_t, uid int) error {
 	if st.Mode&unix.S_IFMT != unix.S_IFREG || st.Nlink != 1 {
-		return errors.New("config.json must be a regular file without links")
+		return errors.New("must be a regular file without links")
 	}
 	if int(st.Uid) != uid {
-		return errors.New("config.json must be owned by you")
+		return errors.New("must be owned by you")
 	}
 	if st.Mode&0400 == 0 {
-		return errors.New("config.json needs owner read permission")
+		return errors.New("needs owner read permission")
 	}
 	return nil
 }
 
-func readPreferences(fd int) (p preferences, err error) {
-	st, err := preferenceStat(fd)
+func readPreferences(fd int) (preferences, error) {
+	p, err := readFileAt(fd, preferencesFile)
+	if err != nil || p.original.Nlink != 0 {
+		return p, err
+	}
+	legacy, err := readFileAt(fd, legacyFile)
+	if err != nil {
+		return p, err
+	}
+	p.data = defaultDocument
+	if legacy.original.Nlink != 0 {
+		p.data, err = migrateTheme(legacy.data)
+	}
+	return p, err
+}
+
+func readFileAt(fd int, file string) (p preferences, err error) {
+	st, err := preferenceStat(fd, file)
 	if err != nil {
 		return p, err
 	}
 	if st.Nlink == 0 {
-		p.fields = make(map[string]json.RawMessage)
 		return p, nil
 	}
-	n, err := unix.Openat(fd, preferencesFile, unix.O_RDONLY|unix.O_NOFOLLOW|unix.O_NONBLOCK|unix.O_CLOEXEC, 0)
+	n, err := unix.Openat(fd, file, unix.O_RDONLY|unix.O_NOFOLLOW|unix.O_NONBLOCK|unix.O_CLOEXEC, 0)
 	if err != nil {
 		return p, err
 	}
-	f := os.NewFile(uintptr(n), preferencesFile)
+	f := os.NewFile(uintptr(n), file)
 	defer func() { err = errors.Join(err, f.Close()) }()
 	if err := unix.Fstat(n, &p.original); err != nil {
 		return p, err
 	}
 	if !samePreferences(st, p.original) {
-		return p, errors.New("config.json changed; retry")
+		return p, fmt.Errorf("%s changed; retry", file)
 	}
 	// Remove excess permissions without granting write access to a read-only file.
-	if st.Mode&07777 != st.Mode&0600 {
+	if file == preferencesFile && st.Mode&07777 != st.Mode&0600 {
 		if err := f.Chmod(os.FileMode(st.Mode & 0600)); err != nil {
 			return p, err
 		}
@@ -132,16 +153,12 @@ func readPreferences(fd int) (p preferences, err error) {
 		return p, err
 	}
 	if len(data) > maxPreferences {
-		return p, errors.New("config.json exceeds 64 KiB")
+		return p, fmt.Errorf("%s exceeds 64 KiB", file)
 	}
-	if !utf8.Valid(data) || json.Unmarshal(data, &p.fields) != nil || p.fields == nil {
-		return p, errors.New("invalid config.json; expected a JSON object")
+	if !utf8.Valid(data) {
+		return p, fmt.Errorf("invalid %s; expected UTF-8", file)
 	}
-	if raw, ok := p.fields["theme"]; ok {
-		if json.Unmarshal(raw, &p.theme) != nil || p.theme == "" {
-			return preferences{}, errors.New("invalid theme in config.json")
-		}
-	}
+	p.data = data
 	return p, nil
 }
 
@@ -175,12 +192,19 @@ func replacePreferences(dir *os.File, original unix.Stat_t, data []byte) (err er
 	if err := verifyPath(dir); err != nil {
 		return err
 	}
-	current, err := preferenceStat(fd)
+	current, err := preferenceStat(fd, preferencesFile)
 	if err != nil {
 		return err
 	}
 	if !samePreferences(original, current) {
-		return errors.New("config.json changed; retry")
+		return errors.New("config.toml changed; retry")
+	}
+	if original.Nlink == 0 {
+		// Publish a complete first-run file without replacing a concurrent creation.
+		if err := unix.Linkat(fd, name, fd, preferencesFile, 0); err != nil {
+			return err
+		}
+		return unix.Unlinkat(fd, name, 0)
 	}
 	return unix.Renameat(fd, name, fd, preferencesFile)
 }

@@ -16,6 +16,14 @@ import (
 func NewModelWithPreferences(editor *cron.Editor, dir string) *Model {
 	m := NewModel(editor)
 	m.preferenceDir = dir
+	settings, err := config.Load(dir)
+	m.settings = settings
+	editor.SetDisplayZone(settings.DisplayZone)
+	m.Jobs = editor.Jobs()
+	if err != nil {
+		m.themeWarning = err.Error()
+	}
+	id := settings.Theme
 	if override := os.Getenv("GOTAB_THEME"); override != "" {
 		entry := themeByID(override)
 		if entry.id == override {
@@ -26,13 +34,10 @@ func NewModelWithPreferences(editor *cron.Editor, dir string) *Model {
 		}
 		m.themeWarning = "Unknown GOTAB_THEME; ignoring override"
 	}
-	id, err := config.LoadTheme(dir)
-	if err != nil {
-		m.themeWarning = "Using Mocha: " + err.Error()
-	} else if id != "" {
+	if id != "" {
 		entry := themeByID(id)
 		if entry.id != id {
-			m.themeWarning = "Unknown theme in config.json; using Mocha"
+			m.themeWarning = "Unknown theme in config.toml; using Mocha"
 		}
 		m.themeID = entry.id
 		m.applyTheme(entry.palette)

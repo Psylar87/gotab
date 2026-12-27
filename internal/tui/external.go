@@ -3,6 +3,7 @@ package tui
 import (
 	"errors"
 	"strings"
+	"time"
 
 	"github.com/Psylar87/gotab/internal/cron"
 	tea "github.com/charmbracelet/bubbletea"
@@ -16,6 +17,7 @@ type externalState struct {
 
 type checkTick struct{}
 type checkResult struct {
+	system     *time.Location
 	generation uint64
 	err        error
 }
@@ -25,7 +27,7 @@ func (m *Model) checkExternal() tea.Cmd {
 	check := m.editor.CheckExternal
 	generation := m.external.generation
 	return func() tea.Msg {
-		return checkResult{generation: generation, err: check()}
+		return checkResult{generation: generation, err: check(), system: cron.SystemLocation()}
 	}
 }
 

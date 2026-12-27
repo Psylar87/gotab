@@ -1,0 +1,16 @@
+# gotab configuration
+# https://psylar87.github.io/docs/
+
+[appearance]
+# Press 't' in gotab to preview available themes.
+theme = "catppuccin-mocha"
+
+[scheduling]
+# Defaults for newly created jobs.
+default_frequency = "daily"
+default_time = "02:00"
+timezone = "system"
+
+[editor]
+# Check for external crontab changes, in seconds.
+external_check_interval = 30

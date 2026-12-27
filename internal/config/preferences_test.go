@@ -20,30 +20,33 @@ func privateDir(t *testing.T) string {
 func TestPreferenceRoundTrip(t *testing.T) {
 	dir := privateDir(t)
 	path := filepath.Join(dir, preferencesFile)
-	id, err := LoadTheme(dir)
+	settings, err := Load(dir)
 	require.NoError(t, err)
-	require.Empty(t, id)
-	require.NoFileExists(t, path)
+	require.Equal(t, Defaults(), settings)
+	requireMode(t, path, 0600)
+	initial, err := os.ReadFile(path)
+	require.NoError(t, err)
+	require.Equal(t, defaultDocument, initial)
 	require.NoError(t, SaveTheme(dir, "nord"))
 	requireMode(t, path, 0600)
-	id, err = LoadTheme(dir)
+	settings, err = Load(dir)
 	require.NoError(t, err)
-	require.Equal(t, "nord", id)
+	require.Equal(t, "nord", settings.Theme)
 
 	// Simulate an edit after startup, including a number too large for float64.
-	const extra = `"other":{"items":[true,null,12345678901234567890]}`
-	require.NoError(t, os.WriteFile(path, []byte(`{`+extra+`}`), 0600))
+	const extra = "[other]\nitems = [true, 9007199254740993] # untouched\n"
+	require.NoError(t, os.WriteFile(path, []byte(extra), 0600))
 	require.NoError(t, os.Chmod(path, 0644))
 	require.NoError(t, SaveTheme(dir, "terminal-native"))
 	requireMode(t, path, 0600)
 	data, err := os.ReadFile(path)
 	require.NoError(t, err)
 	require.Contains(t, string(data), extra)
-	require.Contains(t, string(data), `"theme":"terminal-native"`)
+	require.Contains(t, string(data), `theme = "terminal-native"`)
 	require.NoError(t, os.Chmod(path, 0444))
-	id, err = LoadTheme(dir)
+	settings, err = Load(dir)
 	require.NoError(t, err)
-	require.Equal(t, "terminal-native", id)
+	require.Equal(t, "terminal-native", settings.Theme)
 	requireMode(t, path, 0400)
 	require.ErrorContains(t, SaveTheme(dir, "dracula"), "read-only")
 	after, err := os.ReadFile(path)
@@ -52,12 +55,12 @@ func TestPreferenceRoundTrip(t *testing.T) {
 }
 
 func TestInvalidPreferencesPreserved(t *testing.T) {
-	for _, text := range []string{"", "{", "null", "[]", `{"theme":false}`, `{"theme":null}`,
-		`{"theme":""}`, `{"theme":"` + strings.Repeat("x", maxPreferences) + `"}`} {
+	for _, text := range []string{"{", "null", "[]", `appearance.theme=false`, `appearance.theme=""`,
+		`appearance.theme="` + strings.Repeat("x", maxPreferences) + `"`, `scheduling.default_time="24:00"`, `editor.external_check_interval=0`, `scheduling.timezone="Invalid/Zone"`, `appearance=42`, "x=1\nx=2"} {
 		dir := privateDir(t)
 		path := filepath.Join(dir, preferencesFile)
 		require.NoError(t, os.WriteFile(path, []byte(text), 0600))
-		_, err := LoadTheme(dir)
+		_, err := Load(dir)
 		require.Error(t, err)
 		require.Error(t, SaveTheme(dir, "nord"))
 		data, err := os.ReadFile(path)
@@ -74,14 +77,14 @@ func TestUnsafePreferences(t *testing.T) {
 	require.NoError(t, os.Chmod(target, 0644))
 	for _, link := range []func(string, string) error{os.Symlink, os.Link} {
 		require.NoError(t, link(target, path))
-		_, err := LoadTheme(dir)
+		_, err := Load(dir)
 		require.Error(t, err)
 		require.Error(t, SaveTheme(dir, "nord"))
 		requireMode(t, target, 0644)
 		require.NoError(t, os.Remove(path))
 	}
 	require.NoError(t, unix.Mkfifo(path, 0600))
-	_, err := LoadTheme(dir)
+	_, err := Load(dir)
 	require.Error(t, err)
 	require.NoError(t, os.Remove(path))
 	root, err := preferenceDir(dir)
@@ -105,10 +108,87 @@ func TestAbortedPreferenceReplace(t *testing.T) {
 	require.NoError(t, err)
 	require.NoError(t, SaveTheme(dir, "dracula"))
 	require.ErrorContains(t, replacePreferences(root, p.original, []byte("{}")), "changed")
-	id, err := LoadTheme(dir)
+	settings, err := Load(dir)
 	require.NoError(t, err)
-	require.Equal(t, "dracula", id)
+	require.Equal(t, "dracula", settings.Theme)
 	files, err := os.ReadDir(dir)
 	require.NoError(t, err)
 	require.Len(t, files, 1)
+}
+
+func TestLegacyThemeMigration(t *testing.T) {
+	dir := privateDir(t)
+	path := filepath.Join(dir, legacyFile)
+	const old = `{"theme":"nord","other":null}`
+	require.NoError(t, os.WriteFile(path, []byte(old), 0600))
+	require.NoError(t, os.Chmod(path, 0400))
+	s, err := Load(dir)
+	require.NoError(t, err)
+	require.Equal(t, "nord", s.Theme)
+	require.NoError(t, SaveTheme(dir, "dracula"))
+	s, err = Load(dir)
+	require.NoError(t, err)
+	require.Equal(t, "dracula", s.Theme)
+	data, err := os.ReadFile(path)
+	require.NoError(t, err)
+	require.Equal(t, old, string(data))
+	requireMode(t, path, 0400)
+}
+
+func TestBadLegacyNeverOverwritten(t *testing.T) {
+	dir := privateDir(t)
+	path := filepath.Join(dir, legacyFile)
+	require.NoError(t, os.WriteFile(path, []byte(`{"theme":false}`), 0600))
+	_, err := Load(dir)
+	require.ErrorContains(t, err, "config.json")
+	require.Error(t, SaveTheme(dir, "nord"))
+	require.NoFileExists(t, filepath.Join(dir, preferencesFile))
+}
+
+func TestThemeTokenPreservation(t *testing.T) {
+	for _, text := range []string{
+		"# theme = 'ignore'\r\n[appearance] # preferences\r\n  theme  = 'nord' # kept\r\n[other]\r\ntheme='blue'",
+		"appearance.theme=\"nord\"",
+		`appearance={font=2,theme="nord"}`,
+		"note='''\n[appearance]\ntheme = \"fake\"\n'''\n['appearance']\n\"theme\" = '''nord'''",
+		"[appearance]\n# extra\nfoo=1", "[appearance]", "appearance = {}", "appearance.font=2", "",
+	} {
+		out, err := updateTheme([]byte(text), "dracula")
+		require.NoError(t, err, text)
+		if strings.Contains(text, "nord") {
+			require.Equal(t, strings.Replace(text, "nord", "dracula", 1), string(out))
+		}
+		s, err := decodeSettings(out)
+		require.NoError(t, err)
+		require.Equal(t, "dracula", s.Theme)
+	}
+}
+
+func TestPartialSettings(t *testing.T) {
+	s, err := decodeSettings([]byte("appearance.theme='nord'\nscheduling.default_frequency='never'\neditor.external_check_interval=86401"))
+	require.ErrorContains(t, err, "default_frequency")
+	want := Defaults()
+	want.Theme = "nord"
+	require.Equal(t, want, s)
+}
+
+func FuzzThemeEdit(f *testing.F) {
+	for _, seed := range []string{string(defaultDocument), "\xef\xbb\xbfappearance.theme='nord'", "[appearance]\n", "appearance={theme='nord'}", "x = '''[appearance]'''"} {
+		f.Add(seed)
+	}
+	f.Fuzz(func(t *testing.T, input string) {
+		if len(input) > maxPreferences {
+			return
+		}
+		out, err := updateTheme([]byte(input), "dracula")
+		if err != nil {
+			return
+		}
+		before, err := decodeSettings([]byte(input))
+		require.NoError(t, err)
+		before.Theme = "dracula"
+		after, err := decodeSettings(out)
+		require.NoError(t, err)
+		require.Equal(t, before, after)
+	})
 }

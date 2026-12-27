@@ -36,7 +36,7 @@ type jobForm struct {
 
 func (m *Model) beginForm(job *cron.CronJob) {
 	m.CurrentView = ViewAdd
-	f := jobForm{original: job, preset: cron.ParsePreset("0 2 * * *")}
+	f := jobForm{original: job}
 	for i := range f.inputs {
 		input := textinput.New()
 		input.Prompt = ""
@@ -45,6 +45,19 @@ func (m *Model) beginForm(job *cron.CronJob) {
 		f.inputs[i] = input
 	}
 	if job == nil {
+		f.preset = cron.Preset{Hour: m.settings.Hour, Minute: m.settings.Minute, Weekday: 1, MonthDay: 1}
+		switch m.settings.Frequency {
+		case "hourly":
+			f.preset.Frequency = cron.Hourly
+		case "weekly":
+			f.preset.Frequency = cron.Weekly
+		case "monthly":
+			f.preset.Frequency = cron.Monthly
+		case "reboot":
+			f.preset.Frequency = cron.Reboot
+		case "custom":
+			f.preset.Frequency = cron.Custom
+		}
 		f.zone = m.editor.AppendZone()
 	} else {
 		f.zone = job.Zone

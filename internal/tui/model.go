@@ -4,6 +4,7 @@ import (
 	"os"
 	"time"
 
+	"github.com/Psylar87/gotab/internal/config"
 	"github.com/Psylar87/gotab/internal/cron"
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
@@ -30,6 +31,7 @@ type Model struct {
 	themeID       string
 	themeCursor   int
 	preferenceDir string
+	settings      config.Settings
 	themeOverride bool
 	themeWarning  string
 	helpOffset    int
@@ -64,6 +66,7 @@ func NewModel(editor *cron.Editor) *Model {
 	return &Model{
 		styles:        newStyles(lipgloss.DefaultRenderer(), defaultTheme().palette),
 		themeID:       defaultThemeID,
+		settings:      config.Defaults(),
 		editor:        editor,
 		Jobs:          editor.Jobs(),
 		changes:       editor.Changes(),
@@ -75,7 +78,7 @@ func NewModel(editor *cron.Editor) *Model {
 }
 
 func (m *Model) Init() tea.Cmd {
-	return tea.Every(30*time.Second, func(time.Time) tea.Msg { return checkTick{} })
+	return tea.Tick(m.settings.CheckInterval, func(time.Time) tea.Msg { return checkTick{} })
 }
 
 func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
@@ -91,6 +94,19 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case checkResult:
 		if msg.generation == m.external.generation {
 			m.recordCheck(msg.err)
+			if msg.system != nil && m.editor.RefreshSystemZone(msg.system) {
+				m.Jobs = m.editor.Jobs()
+				if m.CurrentView == ViewAdd {
+					m.form.zone = m.editor.AppendZone()
+				} else if m.CurrentView == ViewEdit {
+					for _, job := range m.Jobs {
+						if job.ID == m.form.original.ID {
+							m.form.zone = job.Zone
+							break
+						}
+					}
+				}
+			}
 		}
 		// Schedule only after completion so background reads never pile up.
 		return m, m.Init()

@@ -187,7 +187,7 @@ func (m *Model) previewRows(w, room int) []string {
 	} else if budget > 0 {
 		add("Schedule", description, s.text)
 	}
-	next, err := job.NextRunAt(time.Now())
+	next, err := previewNext(&job, time.Now())
 	switch {
 	case job.Stopped:
 		add("Next run", "Paused", s.warning)

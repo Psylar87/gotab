@@ -87,6 +87,22 @@ func TestPathImportRevalidate(t *testing.T) {
 	require.Empty(t, m.paths.draft.Value)
 }
 
+func TestPathImportDetails(t *testing.T) {
+	m, root := pathFixture(t, true)
+	t.Setenv("PATH", root+"/future:"+root+"/first")
+	pathKeysTest(t, m, "i")
+	s := newStyles(colorRenderer(), mocha())
+	body := m.paths.renderImport(s, 72, 20)
+	plain := ansi.Strip(body)
+	require.Contains(t, plain, "Selected directories are added to the end of cron's PATH.")
+	require.Contains(t, plain, "Directory Details\n\n")
+	require.Contains(t, body, s.warning.Render("! Missing"))
+	_, reason := importStatus(m.paths.imports.options[0], 0)
+	require.Contains(t, body, s.warning.Render(truncateToWidth(reason, 56)))
+	pathKeysTest(t, m, "j")
+	require.Contains(t, m.paths.renderImport(s, 72, 20), s.success.Render("✓ Accessible"))
+}
+
 func TestPathImportScreens(t *testing.T) {
 	m, root := pathFixture(t, true)
 	t.Setenv("PATH", strings.Repeat(root+"/missing:", 20)+root+"/first")

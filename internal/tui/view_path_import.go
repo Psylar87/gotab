@@ -27,6 +27,19 @@ func importStatus(row pathlist.Option, existing int) (string, string) {
 	return pathStatus(row.Entry), "✓ Accessible"
 }
 
+func (s *styles) importStatusStyle(row pathlist.Option) lipgloss.Style {
+	switch {
+	case row.Err != nil:
+		return s.failure
+	case row.DuplicateOf != 0:
+		return s.secondary
+	case len(row.Warnings) > 0:
+		return s.warning
+	default:
+		return s.success
+	}
+}
+
 func importName(row pathlist.Option) string {
 	if row.Dir == "" {
 		return "(empty)"
@@ -56,7 +69,11 @@ func (p *pathManager) renderImport(s *styles, w, h int) string {
 	}
 	lines := []string{header}
 	if h >= 12 && w >= 44 {
-		lines = append(lines, s.secondary.Render("Selected directories go last, in PATH order."), "",
+		hint := "Selected directories are added to the end of cron's PATH."
+		if w < len(hint) {
+			hint = "Selections go at the end of cron's PATH."
+		}
+		lines = append(lines, s.secondary.Render(hint), "",
 			s.secondary.Render(fitToWidth("  Select   Directory", w-13)+"Status"))
 	}
 	footer := []string{pathKeys(s, w, "Space Pick", "↵ OK", "Esc Back")}
@@ -80,19 +97,24 @@ func (p *pathManager) renderImport(s *styles, w, h int) string {
 	if h >= 16 {
 		row := sel.options[sel.index]
 		_, reason := importStatus(row, existing)
-		details := []string{rule, s.name.Render("Selected Directory")}
+		color := s.importStatusStyle(row)
+		details := []string{rule, s.name.Render("Directory Details")}
+		if h > len(lines)+n+5+len(footer) {
+			details = append(details, "")
+		}
 		if w >= 48 {
 			key := func(label string) string { return s.secondary.Render(fitToWidth("  "+label, 16)) }
 			details = append(details, key("Path")+truncateToWidth(importName(row), w-16),
-				key("Permissions")+pathPermissions(row.Entry), key("Status")+truncateToWidth(reason, w-16))
+				key("Permissions")+pathPermissions(row.Entry), key("Status")+color.Render(truncateToWidth(reason, w-16)))
 		} else {
-			details = append(details, truncateToWidth(importName(row), w), truncateToWidth(reason, w))
+			details = append(details, truncateToWidth(importName(row), w), color.Render(truncateToWidth(reason, w)))
 		}
 		footer = append(details, footer...)
 	}
 	if w < 36 && h < 16 {
-		status, _ := importStatus(sel.options[sel.index], existing)
-		footer = append([]string{s.secondary.Render(status)}, footer...)
+		row := sel.options[sel.index]
+		status, _ := importStatus(row, existing)
+		footer = append([]string{s.importStatusStyle(row).Render(status)}, footer...)
 	}
 	visible := min(n, h-len(lines)-len(footer))
 	start := min(max(0, sel.index-visible/2), n-visible)
@@ -100,19 +122,11 @@ func (p *pathManager) renderImport(s *styles, w, h int) string {
 		row := sel.options[i]
 		mark, box, style := " ", "[ ]", s.text
 		status, _ := importStatus(row, existing)
-		color := s.success
-		switch {
-		case row.Err != nil:
-			box, style, color = "[–]", s.secondary, s.failure
-		case row.DuplicateOf != 0:
-			box, style, color = "[–]", s.secondary, s.secondary
-		default:
-			if sel.selected[i] {
-				box = "[✓]"
-			}
-			if len(row.Warnings) > 0 {
-				color = s.warning
-			}
+		color := s.importStatusStyle(row)
+		if row.Err != nil || row.DuplicateOf != 0 {
+			box, style = "[–]", s.secondary
+		} else if sel.selected[i] {
+			box = "[✓]"
 		}
 		if i == sel.index {
 			mark, style = "▸", s.selection.Bold(true)

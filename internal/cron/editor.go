@@ -12,13 +12,14 @@ var ErrExternalChange = errors.New("crontab changed externally; reload before sa
 
 // Editor stages changes in memory. Only Save installs a new crontab.
 type Editor struct {
-	backend  Backend
-	backup   func(string) error
-	base     string
-	original map[string]entry
-	order    []string
-	entries  []entry
-	zones    zonePolicy
+	backend    Backend
+	backup     func(string) error
+	base       string
+	original   map[string]entry
+	order      []string
+	entries    []entry
+	pathStaged bool
+	zones      zonePolicy
 }
 
 func Open(backend Backend, backup func(string) error) (*Editor, error) {
@@ -35,6 +36,7 @@ func (e *Editor) Reload() error {
 		return fmt.Errorf("read crontab: %w", err)
 	}
 	e.entries = parseDocument(text)
+	e.pathStaged = false
 	e.checkpoint(text)
 	return nil
 }
@@ -167,6 +169,11 @@ func (e *Editor) Backup() error {
 }
 
 func (e *Editor) Save() error {
+	// PATH installation stays disabled until pending-change review and
+	// install-time validation can account for every staged declaration.
+	if e.pathStaged {
+		return errors.New("PATH staging is preview-only; reload to discard changes")
+	}
 	if err := e.CheckExternal(); err != nil {
 		return err
 	}

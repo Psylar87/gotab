@@ -91,6 +91,11 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 		// Schedule only after completion so background reads never pile up.
 		return m, m.Init()
+	case pathLoaded, pathProposed:
+		if m.CurrentView == ViewPaths {
+			m.finishPathChange(msg)
+		}
+		return m, nil
 	case pathDebounce, pathChecked, pathScanned:
 		if m.CurrentView == ViewPaths {
 			return m, m.paths.validation(msg)
@@ -125,6 +130,9 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 		if m.CurrentView == ViewList && msg.String() == "r" {
 			return m, runSelectedJob(m)
+		}
+		if m.CurrentView == ViewList && msg.String() == "p" && m.paths != nil && m.paths.global != nil {
+			return m, m.openGlobalPaths(m.paths.home)
 		}
 		m = handleKeyPress(m, msg.String())
 	case runResult:

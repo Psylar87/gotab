@@ -186,7 +186,7 @@ func TestPathListDetails(t *testing.T) {
 	require.Equal(t, "1 directory · 2 warnings", pathSummary([]pathlist.Entry{entry}, 72))
 	require.Equal(t, "2 directories · 1 warning", pathSummary([]pathlist.Entry{{}, {DuplicateOf: 1}}, 72))
 	for w := 36; w <= 72; w++ {
-		rows := pathFooter(m.styles, w)
+		rows := pathFooter(m.styles, w, false)
 		for _, row := range rows {
 			require.Equal(t, w, lipgloss.Width(row))
 		}

@@ -142,3 +142,14 @@ func TestProposePathReset(t *testing.T) {
 	_, err = e.ProposePathReset(e.PathScopes()[0])
 	require.ErrorContains(t, err, "header")
 }
+
+func TestStagePathRejectsInterveningJobEdit(t *testing.T) {
+	e := pathEditor(t, "PATH=/bin\n@daily example\n")
+	prepare := e.PreparePath(e.PathScopes()[0], []string{t.TempDir()}, false)
+	require.NoError(t, e.Toggle(e.Jobs()[0].ID))
+	edit, err := prepare()
+	require.NoError(t, err)
+	require.ErrorContains(t, e.StagePath(edit), "stale")
+	require.True(t, e.Jobs()[0].Stopped)
+	require.Equal(t, "/bin", e.PathScopes()[0].Value)
+}

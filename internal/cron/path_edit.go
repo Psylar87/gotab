@@ -14,7 +14,36 @@ import (
 type PathEdit struct {
 	Scope   PathScope
 	Result  pathlist.Result
+	before  []entry
 	entries []entry
+}
+
+// PreparePath snapshots the document on the UI thread before performing
+// filesystem validation in the background. Cancelled requests cannot stage.
+func (e *Editor) PreparePath(scope PathScope, dirs []string, reset bool) func() (PathEdit, error) {
+	snapshot := Editor{entries: slices.Clone(e.entries)}
+	dirs = slices.Clone(dirs)
+	return func() (PathEdit, error) {
+		if reset {
+			return snapshot.ProposePathReset(scope)
+		}
+		return snapshot.ProposePath(scope, dirs)
+	}
+}
+
+func (edit PathEdit) Changed() bool {
+	return !slices.Equal(edit.before, edit.entries)
+}
+
+// StagePath only swaps in the reviewed document. Never overwrite intervening
+// job edits or replace the original checkpoint used for external checks.
+func (e *Editor) StagePath(edit PathEdit) error {
+	if !edit.Changed() || !slices.Equal(e.entries, edit.before) {
+		return errors.New("PATH proposal is unchanged or stale; review again")
+	}
+	e.entries = slices.Clone(edit.entries)
+	e.pathStaged = true
+	return nil
 }
 
 // ProposePath replaces one declaration, or inserts a leading declaration
@@ -29,7 +58,7 @@ func (e *Editor) ProposePath(scope PathScope, dirs []string) (PathEdit, error) {
 	if err != nil {
 		return PathEdit{}, err
 	}
-	edit := PathEdit{Scope: scope, Result: result, entries: slices.Clone(e.entries)}
+	edit := PathEdit{Scope: scope, Result: result, before: slices.Clone(e.entries), entries: slices.Clone(e.entries)}
 	if result.Value == scope.DraftValue() || (scope.Line != 0 && strings.Join(dirs, ":") == scope.Value) {
 		edit.Result.Value = scope.DraftValue()
 		return edit, nil
@@ -93,7 +122,7 @@ func (e *Editor) ProposePathReset(scope PathScope) (PathEdit, error) {
 			return PathEdit{}, errors.New("removing PATH could attach a gotab header to the next line")
 		}
 	}
-	return PathEdit{Scope: scope, entries: slices.Delete(slices.Clone(e.entries), index, index+1)}, nil
+	return PathEdit{Scope: scope, before: slices.Clone(e.entries), entries: slices.Delete(slices.Clone(e.entries), index, index+1)}, nil
 }
 
 // Resolve against the current draft, not a cached line number. A single

@@ -24,10 +24,11 @@ const (
 	pathHelp
 	pathImport
 	pathImportReview
+	pathScopes
+	pathStage
 )
 
-// The draft has no crontab backend. Returning to the dashboard restores the
-// original ordered list, after confirmation if the draft changed.
+// Only an explicitly bound global draft can propose edits to the editor.
 type pathManager struct {
 	home            string
 	original, draft pathlist.Result
@@ -39,6 +40,7 @@ type pathManager struct {
 	pending         *pathRequest
 	candidate       pathlist.Result
 	imports         pathSelection
+	global          *globalPaths
 }
 
 func newPathManager(home string, dirs []string) (*pathManager, error) {
@@ -234,12 +236,14 @@ func (m *Model) updatePaths(k tea.KeyMsg) tea.Cmd {
 	w, h := m.contentAreaSize()
 	if isEscKey(key) {
 		switch p.screen {
+		case pathScopes:
+			p.pending = nil
+			m.CurrentView = ViewList
 		case pathList:
 			if p.draft.Value != p.original.Value {
 				p.show(pathDiscard)
 			} else {
-				p.show(pathList)
-				m.CurrentView = ViewList
+				m.leavePaths()
 			}
 		case pathReview:
 			p.show(pathInput)
@@ -254,19 +258,29 @@ func (m *Model) updatePaths(k tea.KeyMsg) tea.Cmd {
 		return nil
 	}
 	switch p.screen {
+	case pathScopes:
+		return p.scopeKey(key)
 	case pathImport:
 		return p.importKey(key)
 	case pathInput:
 		return p.updateInput(k)
 	case pathList:
+		if p.global != nil {
+			switch key {
+			case "s":
+				return m.proposePath(false)
+			case "R":
+				return m.proposePath(true)
+			}
+		}
 		return p.listKey(key, w)
 	case pathDiscard:
 		if key == "enter" {
 			p.accept(p.original, 0)
-			m.CurrentView = ViewList
+			m.leavePaths()
 		}
 	case pathRemove:
-		if key == "enter" {
+		if (p.systemRemoval() && key == "y") || (!p.systemRemoval() && key == "enter") {
 			dirs := slices.Delete(p.directories(), p.index, p.index+1)
 			p.show(pathList)
 			if len(dirs) == 0 {
@@ -276,9 +290,12 @@ func (m *Model) updatePaths(k tea.KeyMsg) tea.Cmd {
 			p.pending = &pathRequest{dirs, min(p.index, len(dirs)-1), true}
 			return p.pending.check
 		}
-	case pathReview, pathPreview, pathHelp, pathImportReview:
+	case pathReview, pathPreview, pathHelp, pathImportReview, pathStage:
 		switch key {
 		case "enter":
+			if p.screen == pathStage {
+				return m.proposePath(p.global.reset)
+			}
 			if p.screen == pathImportReview {
 				return p.checkImport()
 			}
@@ -307,6 +324,7 @@ func (m *Model) updatePaths(k tea.KeyMsg) tea.Cmd {
 }
 
 func (p *pathManager) listKey(key string, w int) tea.Cmd {
+	p.problem = ""
 	count := len(p.draft.Entries)
 	switch key {
 	case "i":

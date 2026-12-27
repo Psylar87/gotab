@@ -406,6 +406,11 @@ Global PATH edits leave that override in place. If the job ID or command
 no longer matches its PATH marker, gotab flags the mismatch and shows the
 full command. A handwritten `export PATH` alone stays part of the command.
 
+When you resume a job or change an active job's command or schedule, gotab
+checks its custom PATH. Press `u` to review directory warnings. If directory
+permissions or link targets change during the save, gotab stops before
+installation. You can still pause or delete a job with an unsafe PATH.
+
 For each variable, the last assignment before that job wins. For example:
 
 ```cron

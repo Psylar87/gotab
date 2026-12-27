@@ -14,6 +14,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Press `e` to compare custom and inherited paths in Job Environment.
   Ordinary edits preserve recognized overrides. Unverified overrides keep
   the full command visible.
+- Check custom PATH directories when resuming a job or changing an active
+  job's command or schedule. Show warnings in Pending Changes and stop
+  installation if the checks change during a save.
 - Choose Reboot in the job editor for `@reboot` schedules. New Custom
   schedules start empty and accept typing immediately, with examples
   and a live preview.

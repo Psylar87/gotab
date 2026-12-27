@@ -1,6 +1,7 @@
 package cron
 
 import (
+	"errors"
 	"fmt"
 	"reflect"
 	"slices"
@@ -18,6 +19,21 @@ type PathChange struct {
 	Concerns []pathlist.Entry
 }
 
+func pathConcerns(result *pathlist.Result) []pathlist.Entry {
+	if result == nil {
+		return nil
+	}
+	var concerns []pathlist.Entry
+	for _, dir := range result.Entries {
+		if len(dir.Warnings) > 0 || dir.DuplicateOf != 0 {
+			concerns = append(concerns, pathlist.Entry{
+				Dir: dir.Dir, DuplicateOf: dir.DuplicateOf, Warnings: slices.Clone(dir.Warnings),
+			})
+		}
+	}
+	return concerns
+}
+
 // PathChanges tracks declarations by their installed line, not by value
 // or current position: identical declarations can govern different jobs.
 func (e *Editor) PathChanges() []PathChange {
@@ -32,19 +48,11 @@ func (e *Editor) PathChanges() []PathChange {
 	for _, item := range e.entries {
 		number := line
 		line += entryLines(item)
-		if item.pathLine == 0 && item.pathCheck == nil {
+		if item.job != nil || (item.pathLine == 0 && item.pathCheck == nil) {
 			continue
 		}
 		scope := scopes[number]
-		if item.pathCheck != nil {
-			for _, dir := range item.pathCheck.Entries {
-				if len(dir.Warnings) > 0 || dir.DuplicateOf != 0 {
-					concerns[number] = append(concerns[number], pathlist.Entry{
-						Dir: dir.Dir, DuplicateOf: dir.DuplicateOf, Warnings: slices.Clone(dir.Warnings),
-					})
-				}
-			}
-		}
+		concerns[number] = pathConcerns(item.pathCheck)
 		if item.pathLine == 0 {
 			changes = append(changes, PathChange{Kind: Added, After: scope, Concerns: concerns[number]})
 		} else {
@@ -65,20 +73,27 @@ func (e *Editor) PathChanges() []PathChange {
 	return changes
 }
 
-// Only recheck newly managed declarations. Do this before backup and again
+// Recheck staged PATH snapshots. Do this before backup and again
 // afterwards: permissions and link destinations can change during a save.
 func (e *Editor) validatePaths() error {
 	for _, item := range e.entries {
 		if item.pathCheck == nil {
 			continue
 		}
-		_, value, _ := declaration(item.raw)
+		var value string
+		unsafe, changed := "PATH unsafe; reopen with p", "PATH checks changed; press p then s to review again"
+		if item.job != nil {
+			value = item.job.CustomPath
+			unsafe, changed = "unsafe job PATH", "job PATH changed; reload and review the job again"
+		} else {
+			_, value, _ = declaration(item.raw)
+		}
 		result, err := pathlist.Check(strings.Split(value, ":"))
 		if err != nil {
-			return fmt.Errorf("PATH unsafe; reopen with p: %w", err)
+			return fmt.Errorf("%s: %w", unsafe, err)
 		}
 		if !reflect.DeepEqual(result, *item.pathCheck) {
-			return fmt.Errorf("PATH checks changed; press p then s to review again")
+			return errors.New(changed)
 		}
 	}
 	return nil

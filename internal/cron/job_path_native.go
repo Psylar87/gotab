@@ -35,7 +35,7 @@ func recognizeJobPaths(entries []entry) []entry {
 				if name == "SHELL" {
 					ctx.Shell = value
 				}
-			} else if raw := strings.TrimSpace(item.raw); raw != "" && !strings.HasPrefix(raw, "#") {
+			} else if raw := strings.TrimLeft(item.raw, " \t\r\n"); raw != "" && !strings.HasPrefix(raw, "#") {
 				known = false
 			}
 		}
@@ -62,14 +62,14 @@ func recognizeJobPaths(entries []entry) []entry {
 // A deletion can bring an orphan marker next to a matching job or make a
 // duplicate ID unique. Never silently change ownership across a save/reload.
 func (e *Editor) checkJobPathBindings(text string) error {
-	if !strings.Contains(text, jobPathMarker) {
-		return nil
-	}
 	expected := make(map[string]string)
 	for _, item := range e.entries {
 		if j := item.job; j != nil && j.CustomPath != "" {
 			expected[j.ID] = j.NativeCommand()
 		}
+	}
+	if len(expected) == 0 && !strings.Contains(text, jobPathMarker) {
+		return nil
 	}
 	for _, item := range parseDocument(text) {
 		if j := item.job; j != nil && j.CustomPath != "" && expected[j.ID] == j.NativeCommand() {
@@ -100,6 +100,7 @@ func (e *Editor) StageJobPathReset(id string) error {
 	job.CustomPath = ""
 	line.job = &job
 	line.raw = raw
+	line.pathCheck = nil
 	return nil
 }
 
@@ -211,7 +212,8 @@ func (e *Editor) PreviewJobPath(id string, dirs []string) (JobPathPreview, error
 
 func checkJobPathLength(raw string) error {
 	for part := range strings.SplitAfterSeq(raw, "\n") {
-		if len(part) >= 1000 {
+		// Appending another job can add a newline to an unterminated entry.
+		if len(strings.TrimSuffix(part, "\n")) >= 999 {
 			return errors.New("job with custom PATH exceeds portable cron line length")
 		}
 	}

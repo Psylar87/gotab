@@ -126,7 +126,9 @@ func FuzzDocumentRoundTrip(f *testing.F) {
 			}
 		}
 		require.Equal(t, inherited, ids)
-		if len(jobs) > 0 {
+		// Do not probe arbitrary filesystem paths from fuzz input. Exercise
+		// custom PATH toggles with fixed directories in dedicated tests.
+		if len(jobs) > 0 && jobs[len(jobs)-1].CustomPath == "" {
 			id := jobs[len(jobs)-1].ID
 			require.NoError(t, e.Toggle(id))
 			require.Len(t, e.Changes(), 1)

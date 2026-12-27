@@ -158,6 +158,13 @@ func (m *Model) layoutReview() {
 			add("Job PATH", "⚠ Unverified · full command preserved")
 		} else if job.CustomPath != "" {
 			add("Job PATH", job.CustomPath)
+			for _, entry := range c.PathConcerns {
+				for _, reason := range pathWarnings(entry) {
+					for _, part := range pathWrap("! "+entry.Dir+" — "+reason, w-len(indent)) {
+						lines = append(lines, indent+s.warning.Render(part))
+					}
+				}
+			}
 		} else if c.Kind == cron.Modified && c.Before.CustomPath != "" {
 			add("Old PATH", c.Before.CustomPath)
 			add("Job PATH", "Inherited")

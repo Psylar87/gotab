@@ -66,6 +66,7 @@ func TestUnverifiedJobPathStaysLiteral(t *testing.T) {
 		"# gotab-path: orphan\n" + valid,
 		"SHELL=/bin/fish\n" + valid,
 		"unknown syntax\n" + valid,
+		"\u00a0# ambiguous whitespace\n" + valid,
 		valid + valid,
 	} {
 		f := &fakeBackend{text: text}

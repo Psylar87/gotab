@@ -46,6 +46,26 @@ func TestJobPathDisplayAndMismatch(t *testing.T) {
 	require.False(t, editor.Dirty())
 }
 
+func TestResumingJobShowsPathConcerns(t *testing.T) {
+	table := &testTable{text: "@daily example\n"}
+	editor, err := cron.Open(table, func(string) error { t.Fatal("unexpected backup"); return nil })
+	require.NoError(t, err)
+	id := editor.Jobs()[0].ID
+	require.NoError(t, editor.Toggle(id))
+	preview, err := editor.PreviewJobPath(id, []string{"/bin", "/bin"})
+	require.NoError(t, err)
+	table.text = preview.Raw
+	require.NoError(t, editor.Reload())
+	m := sizedModel(editor)
+	press(m, tea.KeySpace)
+	handleKeyPress(m, "u")
+	view := ansi.Strip(m.View())
+	require.Contains(t, view, "Duplicate of priority 1")
+	require.Contains(t, view, "Paused → Active")
+	require.Empty(t, m.pathChanges)
+	require.Equal(t, preview.Raw, table.text)
+}
+
 func TestPathDetailsStayInPlace(t *testing.T) {
 	table := &testTable{text: "@daily first\n@daily second\n@daily third\n"}
 	editor, err := cron.Open(table, func(string) error { t.Fatal("unexpected backup"); return nil })

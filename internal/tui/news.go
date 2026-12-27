@@ -117,11 +117,15 @@ func (m *Model) newsFrame() string {
 			footer = "Enter OK    Esc Close"
 		}
 	}
-	bottom := []string{divider, toggle, footer}
+	bottom := []string{divider, toggle}
 	if p.problem != "" {
 		bottom = append([]string{s.failure.Render(p.problem)}, bottom...)
 	}
-	visible := h - len(bottom)
+	visible := h - len(bottom) - 1 // Reserve the shortcut row.
+	if visible > len(rows) {
+		bottom = append(bottom, "")
+	}
+	bottom = append(bottom, footer)
 	p.offset = min(p.offset, max(0, len(rows)-visible))
 	if visible < len(rows) {
 		hint := s.secondary.Render("↑↓ Scroll ")

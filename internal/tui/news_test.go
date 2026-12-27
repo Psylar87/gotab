@@ -88,6 +88,21 @@ func TestNewsModalIsolationAndResize(t *testing.T) {
 	require.Nil(t, m.news)
 }
 
+func TestNewsFooterSpacing(t *testing.T) {
+	m := jobFormFixture(t, "@daily example\n")
+	m.openNews()
+	for _, size := range []struct{ height, gap int }{{36, 1}, {24, 1}, {23, 0}} {
+		m.Update(tea.WindowSizeMsg{Width: 80, Height: size.height})
+		view := ansi.Strip(m.View())
+		require.NotContains(t, view, "↑↓ Scroll")
+		_, after, found := strings.Cut(view, "after future updates")
+		require.True(t, found)
+		between, _, found := strings.Cut(after, "Space Toggle")
+		require.True(t, found)
+		require.Equal(t, size.gap+1, strings.Count(between, "\n"))
+	}
+}
+
 func TestNewsReadOnlyConfig(t *testing.T) {
 	dir, launch := preferenceFixture(t)
 	m := launch()

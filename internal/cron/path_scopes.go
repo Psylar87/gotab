@@ -48,9 +48,13 @@ func (e *Editor) PathScopes() []PathScope {
 		} else if raw := strings.TrimLeft(item.raw, " \t\r\n"); raw != "" && !strings.HasPrefix(raw, "#") {
 			current.UnknownLines = append(current.UnknownLines, line)
 		}
-		// A managed job includes its metadata header. Like content(), count
-		// the separator before an appended entry even without a final newline.
-		line += 1 + strings.Count(strings.TrimSuffix(item.raw, "\n"), "\n")
+		line += entryLines(item)
 	}
 	return append(scopes, current)
+}
+
+// Count metadata headers and the separator before an appended entry even
+// when the original document lacked a final newline.
+func entryLines(item entry) int {
+	return 1 + strings.Count(strings.TrimSuffix(item.raw, "\n"), "\n")
 }

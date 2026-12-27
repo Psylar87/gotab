@@ -57,6 +57,15 @@ existing crontab text separate: never normalize existing declarations on load.
 result is a PATH value, not a quoted shell argument. Recheck before installation
 because directory permissions and symlinks can change.
 
+For per-job PATH work, resolve `JobPathContext` at the job's position.
+`CustomCommand` prepares a preview without running a shell. Cron interprets
+`%` before shell quoting, so keep it out of generated prefixes and preserve
+the entire original command, including any stdin payload. The export runs
+after shell startup and changes initial shell state (for example `$?`).
+The command can still override PATH itself. Never infer ownership from an
+`export` prefix alone. Test shell behavior only with fixed fictional commands
+and an isolated environment.
+
 ## Code Style
 
 - Follow standard Go conventions

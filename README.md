@@ -398,7 +398,8 @@ manual runs.
 <summary>Job environment and Homebrew paths</summary>
 
 The selected job's **PATH** row shows **Inherited**, **Custom** with a
-directory count, or **Unverified**. Press `e` to inspect Job Environment.
+directory count, or **Unverified**. Press `e` to inspect Job Environment
+even when the dashboard is too narrow to show the shortcut.
 A custom **Job PATH** appears separately from the inherited **Cron PATH**.
 The shell applies the custom PATH for scheduled and manual runs.
 Global PATH edits leave that override in place. If the job ID or command

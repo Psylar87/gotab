@@ -11,6 +11,28 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
+func TestCompactDashboard(t *testing.T) {
+	editor, err := cron.Open(&testTable{text: "@daily backup\n@hourly sync\n"}, func(string) error {
+		t.Fatal("unexpected backup")
+		return nil
+	})
+	require.NoError(t, err)
+	m := NewModel(editor)
+	m.Jobs[0].CustomPath = "/usr/bin:/bin:/opt/example/bin"
+	for _, size := range []tea.WindowSizeMsg{{Width: 80, Height: 24}, {Width: 160, Height: 48}} {
+		m.Update(size)
+		w, _ := m.contentAreaSize()
+		require.Equal(t, min(88, size.Width-6), w)
+		body := ansi.Strip(m.renderList())
+		require.Contains(t, body, "Custom · 3 directories  e Inspect")
+		_, footer, ok := strings.Cut(body, "Status")
+		require.True(t, ok)
+		require.Contains(t, footer, strings.Repeat("─", w)+"\n\n↑↓ Move")
+		require.Contains(t, footer, "q Quit")
+		require.LessOrEqual(t, lipgloss.Width(body), w)
+	}
+}
+
 func TestDashboardShortcutWidths(t *testing.T) {
 	s := newStyles(colorRenderer(), mocha())
 	for w := 24; w <= 116; w++ {

@@ -9,7 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- Show inherited, custom or unverified PATH in the selected job's details.
+- Keep dashboard content within 88 columns and show inherited, custom or
+  unverified PATH in the selected job's details.
   Press `e` to compare custom and inherited paths in Job Environment.
   Ordinary edits preserve recognized overrides. Unverified overrides keep
   the full command visible.

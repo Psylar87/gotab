@@ -119,7 +119,7 @@ func (s *styles) pathSummary(job *cron.CronJob, width int) string {
 	}
 	const hint = "e Inspect"
 	if width >= ansi.StringWidth(value)+2+len(hint) {
-		return style.Render(fitToWidth(value, width-len(hint))) + s.key.Render("e") + s.secondary.Render(" Inspect")
+		return style.Render(value) + "  " + s.key.Render("e") + s.secondary.Render(" Inspect")
 	}
 	return style.Render(value)
 }

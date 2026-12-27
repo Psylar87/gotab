@@ -12,7 +12,7 @@ func (m *Model) contentAreaSize() (int, int) {
 	limit := 96
 	switch m.CurrentView {
 	case ViewList:
-		limit = 116
+		limit = 88
 	case ViewThemes:
 		limit = 48
 	case ViewAdd, ViewEdit:

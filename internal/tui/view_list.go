@@ -69,7 +69,7 @@ func (m *Model) renderList() string {
 	// Reserve the column header and at least one selectable row.
 	budget := h - len(top) - len(footer) - 2
 	// Reserve the same space for wrapped commands as the selection moves.
-	detailRows := min(15, budget-min(3, len(m.Jobs)-1, max(0, budget-7)))
+	detailRows := min(13, budget-min(3, len(m.Jobs)-1, max(0, budget-7)))
 	details := s.jobDetails(selected, w, detailRows)
 	if len(details) > 0 && len(details) < detailRows {
 		details = append(details, make([]string, detailRows-len(details))...)

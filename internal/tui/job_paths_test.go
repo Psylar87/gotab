@@ -54,7 +54,8 @@ func TestJobPathNewForm(t *testing.T) {
 
 func TestJobPathImportAndCancel(t *testing.T) {
 	m := jobFormFixture(t, "@daily task\n")
-	t.Setenv("PATH", "/bin:/usr/bin:/bad%input")
+	// On merged-/usr systems /bin aliases /usr/bin, disabling the second row.
+	t.Setenv("PATH", t.TempDir()+":/usr/bin:/bad%input")
 	pathKeysTest(t, m, tea.KeyEnter, tea.KeyTab, tea.KeyTab, tea.KeyEnter)
 	require.Contains(t, m.View(), "/usr/bin:/bin (assumed)")
 	pathKeysTest(t, m, "j", tea.KeyEnter, "s")
@@ -64,7 +65,9 @@ func TestJobPathImportAndCancel(t *testing.T) {
 	require.Contains(t, m.paths.problem, "%")
 	pathKeysTest(t, m, tea.KeyEsc, "i", "j", "j", tea.KeySpace)
 	require.Zero(t, m.paths.imports.count)
-	pathKeysTest(t, m, "k", tea.KeySpace, tea.KeyEnter, tea.KeyEnter, "s", tea.KeyEnter)
+	pathKeysTest(t, m, "k", tea.KeySpace)
+	require.Equal(t, 1, m.paths.imports.count)
+	pathKeysTest(t, m, tea.KeyEnter, tea.KeyEnter, "s", tea.KeyEnter)
 	require.Equal(t, pathStage, m.paths.screen)
 	require.Contains(t, m.View(), "y Apply")
 	pathKeysTest(t, m, "y")

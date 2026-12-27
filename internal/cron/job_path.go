@@ -63,6 +63,9 @@ func (ctx JobPathContext) CheckShell() error {
 	return errors.New("custom PATH requires sh, bash, dash or zsh in /bin or /usr/bin")
 }
 
+const exportStart = "export PATH='"
+const exportEnd = "'; "
+
 // CustomCommand prepares a preview only. Export in the existing shell so
 // pipelines, conditionals and subsequent commands share PATH. A command can
 // still explicitly override it. Never parse or evaluate the command here.
@@ -87,7 +90,7 @@ func (ctx JobPathContext) CustomCommand(command string, dirs []string) (string, 
 		return "", pathlist.Result{}, err
 	}
 	// pathlist.Check rejects single quotes, backslashes and control bytes.
-	native := "export PATH='" + result.Value + "'; " + command
+	native := exportStart + result.Value + exportEnd + command
 	if len(native) >= 999 { // Leave space for newline and NUL in a 1000-byte buffer.
 		return "", pathlist.Result{}, errors.New("command with custom PATH exceeds 998 bytes")
 	}

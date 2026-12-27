@@ -66,6 +66,12 @@ The command can still override PATH itself. Never infer ownership from an
 `export` prefix alone. Test shell behavior only with fixed fictional commands
 and an isolated environment.
 
+`PreviewJobPath` renders a single entry without staging it. Its `# gotab-path: v1`
+comment immediately precedes the job ID header. The checksum covers the ID,
+a NUL separator and the full prefixed command, including cron input. It detects
+accidental edits and cannot establish authorship. Keep ambiguous entries intact. Restoring
+inheritance retains the ID header so existing logs remain associated.
+
 ## Code Style
 
 - Follow standard Go conventions

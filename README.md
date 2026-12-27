@@ -315,6 +315,7 @@ with these defaults:
 ```toml
 [appearance]
 theme = "catppuccin-mocha"
+show_whats_new = true
 
 [scheduling]
 default_frequency = "daily"
@@ -324,6 +325,12 @@ timezone = "system"
 [editor]
 external_check_interval = 30
 ```
+
+After an upgrade, **What's New** shows the installed release’s highlights
+once. Press `Esc` to close, or `Space` then `Enter` to disable future popups.
+Press `w` on the dashboard to reopen them anytime. Set `show_whats_new = true`
+to re-enable automatic highlights. Version tracking is local to `state.toml`
+in the data directory and needs no network connection.
 
 Restart gotab after editing. New jobs accept `daily`, `hourly` (minute
 only), `weekly` (Monday), `monthly` (first day), `reboot` or `custom`

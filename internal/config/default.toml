@@ -5,6 +5,9 @@
 # Press 't' in gotab to preview available themes.
 theme = "catppuccin-mocha"
 
+# Show What's New once after each update. Press 'w' to reopen it.
+show_whats_new = true
+
 [scheduling]
 # Defaults for newly created jobs.
 default_frequency = "daily"

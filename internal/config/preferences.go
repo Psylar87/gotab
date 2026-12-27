@@ -37,7 +37,17 @@ func Load(path string) (Settings, error) {
 	return settings, errors.Join(err, closeDir(dir))
 }
 
-func SaveTheme(path, id string) (err error) {
+func SaveTheme(path, id string) error {
+	return saveAppearance(path, func(data []byte) ([]byte, error) { return updateTheme(data, id) })
+}
+
+func DisableWhatsNew(path string) error {
+	return saveAppearance(path, func(data []byte) ([]byte, error) {
+		return updateAppearance(data, "show_whats_new", "false")
+	})
+}
+
+func saveAppearance(path string, edit func([]byte) ([]byte, error)) (err error) {
 	dir, err := preferenceDir(path)
 	if err != nil {
 		return err
@@ -51,7 +61,7 @@ func SaveTheme(path, id string) (err error) {
 	if p.original.Nlink != 0 && p.original.Mode&0200 == 0 {
 		return errors.New("read-only config.toml")
 	}
-	data, err := updateTheme(p.data, id)
+	data, err := edit(p.data)
 	if err != nil {
 		return err
 	}

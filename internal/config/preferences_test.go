@@ -17,6 +17,29 @@ func privateDir(t *testing.T) string {
 	return dir
 }
 
+func TestDisableWhatsNewPreservesConfig(t *testing.T) {
+	dir := privateDir(t)
+	path := filepath.Join(dir, preferencesFile)
+	for _, text := range []string{
+		"[appearance]\r\n  show_whats_new  = true # keep\r\n[other]\r\nshow_whats_new=true",
+		`appearance={theme="nord",show_whats_new=true,font=2}`,
+		`appearance.show_whats_new=true`,
+	} {
+		require.NoError(t, os.WriteFile(path, []byte(text), 0600))
+		require.NoError(t, DisableWhatsNew(dir))
+		got, err := os.ReadFile(path)
+		require.NoError(t, err)
+		require.Equal(t, strings.Replace(text, "true", "false", 1), string(got))
+	}
+	require.NoError(t, os.WriteFile(path, []byte("[appearance]\ntheme='nord'\n"), 0600))
+	require.NoError(t, DisableWhatsNew(dir))
+	require.NoError(t, SaveTheme(dir, "dracula"))
+	settings, err := Load(dir)
+	require.NoError(t, err)
+	require.False(t, settings.ShowWhatsNew)
+	require.Equal(t, "dracula", settings.Theme)
+}
+
 func TestPreferenceRoundTrip(t *testing.T) {
 	dir := privateDir(t)
 	path := filepath.Join(dir, preferencesFile)

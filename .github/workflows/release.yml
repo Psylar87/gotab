@@ -40,6 +40,9 @@ jobs:
         with:
           go-version-file: go.mod
 
+      - name: Verify embedded What's New highlights match the tag
+        run: GOTAB_RELEASE_TAG="$GITHUB_REF_NAME" go test -count=1 ./internal/release
+
       - uses: goreleaser/goreleaser-action@a4f02ab5355a589de60d917a659ce617ed19b3de # v7.3.0
         with:
           version: v2.20.6

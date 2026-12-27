@@ -68,6 +68,15 @@ func (m *Model) View() string {
 		message := s.info.Render(truncateToWidth("Enlarge terminal to continue", m.Width))
 		return s.renderer.Place(m.Width, m.Height, lipgloss.Left, lipgloss.Top, message, s.whitespace...)
 	}
+	panel := s.frame(title, body, w)
+	screen := s.renderer.Place(m.Width, m.Height, lipgloss.Center, lipgloss.Center, panel, s.whitespace...)
+	if m.news != nil {
+		return m.overlayNews(screen)
+	}
+	return screen
+}
+
+func (s *styles) frame(title, body string, w int) string {
 	lines := []string{s.border.Render("╭─ ") + s.name.Render(title) + s.border.Render(" "+strings.Repeat("─", w+1-lipgloss.Width(title))+"╮")}
 	side := s.border.Render("│")
 	spacer := side + s.base.Render(strings.Repeat(" ", w+4)) + side
@@ -79,6 +88,5 @@ func (m *Model) View() string {
 		lines = append(lines, side+s.text.Render("  "+line+strings.Repeat(" ", max(0, w-lipgloss.Width(line)))+"  ")+side)
 	}
 	lines = append(lines, spacer, s.border.Render("╰"+strings.Repeat("─", w+4)+"╯"))
-	panel := strings.Join(lines, "\n")
-	return s.renderer.Place(m.Width, m.Height, lipgloss.Center, lipgloss.Center, panel, s.whitespace...)
+	return strings.Join(lines, "\n")
 }

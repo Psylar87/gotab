@@ -17,6 +17,7 @@ var defaultDocument []byte
 
 type Settings struct {
 	Theme         string
+	ShowWhatsNew  bool
 	Frequency     string
 	Hour, Minute  int
 	DisplayZone   *time.Location // nil follows the system
@@ -24,7 +25,7 @@ type Settings struct {
 }
 
 func Defaults() Settings {
-	return Settings{Theme: "catppuccin-mocha", Frequency: "daily", Hour: 2, CheckInterval: 30 * time.Second}
+	return Settings{Theme: "catppuccin-mocha", ShowWhatsNew: true, Frequency: "daily", Hour: 2, CheckInterval: 30 * time.Second}
 }
 
 var themeID = regexp.MustCompile(`^[a-z0-9][a-z0-9_-]*$`)
@@ -52,7 +53,15 @@ func decodeSettings(data []byte) (Settings, error) {
 		}
 		return fields
 	}
-	if raw, ok := section("appearance")["theme"]; ok {
+	appearance := section("appearance")
+	if raw, ok := appearance["show_whats_new"]; ok {
+		if enabled, ok := raw.(bool); ok {
+			s.ShowWhatsNew = enabled
+		} else {
+			invalid = append(invalid, "appearance.show_whats_new")
+		}
+	}
+	if raw, ok := appearance["theme"]; ok {
 		if id, ok := raw.(string); ok && themeID.MatchString(id) {
 			s.Theme = id
 		} else {

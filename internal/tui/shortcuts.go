@@ -82,7 +82,11 @@ func (m *Model) renderHelp(w, h int) string {
 	group("Environment", item("e", "Job environment"), item("p", "PATH Manager"))
 	group("Crontab", item("s", "Save changes"), item("u", "Review changes"),
 		item("i", "Reload crontab"), item("b", "Create backup"))
-	group("Appearance", item("t", "Change theme"))
+	if h <= 20 && w >= 40 {
+		group("Appearance", item("t", "Change theme")+"    "+s.key.Render("w")+" What's New")
+	} else {
+		group("Appearance", item("t", "Change theme"), item("w", "What's New"))
+	}
 
 	footer := s.key.Render("Esc") + " or " + s.key.Render("?") + " Back"
 	visible := h - 1

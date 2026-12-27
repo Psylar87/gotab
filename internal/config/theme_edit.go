@@ -17,12 +17,15 @@ func nodeKey(n *unstable.Node) []string {
 	return keys
 }
 
-// Patch the parsed string token, never a matching line inside a comment,
-// multiline string or another table. Verify the result before publishing.
 func updateTheme(data []byte, id string) ([]byte, error) {
 	if !themeID.MatchString(id) {
 		return nil, errors.New("invalid theme ID")
 	}
+	return updateAppearance(data, "theme", `"`+id+`"`)
+}
+
+// Patch only the parsed value token, preserving comments and other tables.
+func updateAppearance(data []byte, key, value string) ([]byte, error) {
 	if _, err := decodeSettings(data); err != nil {
 		return nil, err
 	}
@@ -30,8 +33,7 @@ func updateTheme(data []byte, id string) ([]byte, error) {
 	if bytes.Contains(data, []byte("\r\n")) {
 		nl = "\r\n"
 	}
-	value := `"` + id + `"`
-	assignment := "theme = " + value
+	assignment := key + " = " + value
 	// An implicit appearance table (e.g. appearance.font) accepts a dotted key.
 	start, end := 0, 0
 	replacement := "appearance." + assignment + nl
@@ -68,21 +70,25 @@ func updateTheme(data []byte, id string) ([]byte, error) {
 					replacement += ", "
 				}
 				for it := v.Children(); it.Next(); {
-					if slices.Equal(nodeKey(it.Node()), []string{"theme"}) {
+					if slices.Equal(nodeKey(it.Node()), []string{key}) {
 						v = it.Node().Value()
-						path = []string{"appearance", "theme"}
+						path = []string{"appearance", key}
 						break
 					}
 				}
 			}
-			if slices.Equal(path, []string{"appearance", "theme"}) {
+			if slices.Equal(path, []string{"appearance", key}) {
 				start = int(v.Raw.Offset)
 				end = start + int(v.Raw.Length)
+				replacement = value
+				if key != "theme" {
+					continue
+				}
 				quote := string(data[start : start+1])
 				if strings.HasPrefix(string(data[start:end]), strings.Repeat(quote, 3)) {
 					quote = strings.Repeat(quote, 3)
 				}
-				replacement = quote + id + quote
+				replacement = quote + strings.Trim(value, `"`) + quote
 			}
 		}
 	}
@@ -90,7 +96,9 @@ func updateTheme(data []byte, id string) ([]byte, error) {
 		return nil, errors.New("cannot safely edit config.toml")
 	}
 	out := slices.Concat(data[:start], []byte(replacement), data[end:])
-	if s, err := decodeSettings(out); err != nil || s.Theme != id {
+	if s, err := decodeSettings(out); err != nil ||
+		(key == "theme" && s.Theme != strings.Trim(value, `"`)) ||
+		(key == "show_whats_new" && s.ShowWhatsNew) {
 		return nil, errors.New("cannot safely edit config.toml")
 	}
 	return out, nil

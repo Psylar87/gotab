@@ -1,0 +1,22 @@
+version = "0.3.0"
+title = "Personalization & PATH Management"
+
+[[highlights]]
+title = "Nine built-in themes"
+description = "Press t to preview themes and save your favorite."
+
+[[highlights]]
+title = "PATH Manager"
+description = "Press p to choose where cron looks for commands."
+
+[[highlights]]
+title = "Per-job PATH"
+description = "Edit a job’s PATH without affecting other jobs."
+
+[[highlights]]
+title = "Scheduling defaults"
+description = "Set the usual time and frequency in config.toml."
+
+[[highlights]]
+title = "Reboot schedule"
+description = "Choose Reboot to run a job when cron starts."

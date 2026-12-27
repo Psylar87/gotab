@@ -59,7 +59,8 @@ func main() {
 		os.Exit(2)
 	}
 
-	if err := config.EnsureDirs(); err != nil {
+	existing, err := config.PrepareLaunchDirs()
+	if err != nil {
 		fmt.Fprintf(os.Stderr, "gotab: %v\n", err)
 		os.Exit(1)
 	}
@@ -69,6 +70,7 @@ func main() {
 		os.Exit(1)
 	}
 	model := tui.NewModelWithPreferences(editor, config.DataPath)
+	model.ReleaseOnLaunch(buildVersion(), existing)
 
 	p := tea.NewProgram(model, tea.WithAltScreen())
 	if _, err := p.Run(); err != nil {

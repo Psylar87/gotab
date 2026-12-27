@@ -117,6 +117,11 @@ the update before merging. CI checks the notices even on Dependabot PRs.
 
 ## Release packaging
 
+Update `internal/release/highlights.toml` with the version (without `v`),
+title and up to six brief user-facing highlights. Check the proposed tag with
+`GOTAB_RELEASE_TAG=vX.Y.Z go test -count=1 ./internal/release`. The release
+workflow repeats this check before publishing.
+
 After changing dependencies or release targets, run `go run ./scripts/notices`
 from the repository root. Review and commit `THIRD_PARTY_NOTICES.md`.
 The generator reads Go's license and module-level license files for the four

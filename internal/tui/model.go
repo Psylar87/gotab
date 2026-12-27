@@ -35,6 +35,7 @@ type Model struct {
 	themeOverride bool
 	themeWarning  string
 	helpOffset    int
+	news          *newsPanel
 	paths         *pathManager
 	editor        *cron.Editor
 	Jobs          []*cron.CronJob
@@ -84,6 +85,10 @@ func (m *Model) Init() tea.Cmd {
 func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	switch msg := msg.(type) {
 	case tea.KeyMsg:
+		if m.news != nil {
+			m.updateNews(msg.String())
+			return m, nil
+		}
 		if msg.Type != tea.KeyEsc {
 			if _, _, visible := m.panel(); !visible {
 				return m, nil
@@ -141,6 +146,10 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	}
 	switch msg := msg.(type) {
 	case tea.KeyMsg:
+		if m.CurrentView == ViewList && msg.String() == "w" {
+			m.openNews()
+			return m, nil
+		}
 		// Keep run notifications while consulting shortcuts or previewing themes.
 		openingPanel := m.CurrentView == ViewList && (msg.String() == "t" || msg.String() == "?")
 		if m.CurrentView != ViewThemes && m.CurrentView != ViewHelp && !openingPanel {

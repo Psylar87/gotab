@@ -102,6 +102,7 @@ func FuzzDocumentRoundTrip(f *testing.F) {
 	mixed, err := os.ReadFile("testdata/mixed.crontab")
 	require.NoError(f, err)
 	f.Add(string(mixed))
+	f.Add("PATH=/a::/b\r\n@daily example\nPATH=\nPATH='/My Tools'")
 	for _, s := range []string{"", "@daily echo hi", "# disabled\r\n", "0\t0 * * 7\tprintf '\\%s'  \r\n", "*/0 * * * * bad\n", "@reboot x\n# end"} {
 		f.Add(s)
 	}
@@ -110,15 +111,30 @@ func FuzzDocumentRoundTrip(f *testing.F) {
 		e, err := Open(table, table.backup)
 		require.NoError(t, err)
 		require.False(t, e.Dirty())
-		if jobs := e.Jobs(); len(jobs) > 0 {
+		scopes := e.PathScopes()
+		require.NotEmpty(t, scopes)
+		var ids []string
+		for _, scope := range scopes {
+			ids = append(ids, scope.JobIDs...)
+		}
+		jobs := e.Jobs()
+		require.Len(t, ids, len(jobs))
+		for i, job := range jobs {
+			require.Equal(t, job.ID, ids[i])
+		}
+		if len(jobs) > 0 {
 			id := jobs[len(jobs)-1].ID
 			require.NoError(t, e.Toggle(id))
 			require.Len(t, e.Changes(), 1)
 			require.NoError(t, e.Toggle(id))
 		}
 		require.NoError(t, e.Put("", "temporary", "true", "@daily"))
-		jobs := e.Jobs()
-		require.NoError(t, e.Delete(jobs[len(jobs)-1].ID))
+		jobs = e.Jobs()
+		newID := jobs[len(jobs)-1].ID
+		last := &scopes[len(scopes)-1]
+		last.JobIDs = append(last.JobIDs, newID)
+		require.Equal(t, scopes, e.PathScopes())
+		require.NoError(t, e.Delete(newID))
 		require.Empty(t, e.Changes())
 		require.Equal(t, text, e.content())
 		require.NoError(t, e.Save())

@@ -37,7 +37,7 @@ func InspectLocal(command string, vars map[string]string) LocalEnvironment {
 		return local
 	}
 	if !declared {
-		search = "/usr/bin:/bin"
+		search = assumedPath
 	}
 	for _, dir := range filepath.SplitList(search) {
 		if filepath.IsAbs(dir) && executable(filepath.Join(dir, tool)) {

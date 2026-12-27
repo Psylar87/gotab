@@ -90,34 +90,78 @@ func Check(dirs []string) (Result, error) {
 		return Result{}, errors.New("PATH requires at least one directory")
 	}
 	var result Result
-	names := make(map[string]int)
-	targets := make(map[identity]int)
+	scan := newScan()
 	ordered := make([]string, len(dirs))
-	uid := os.Geteuid()
 	for i, raw := range dirs {
-		dir, err := normalize(raw)
+		entry, err := scan.check(raw, i+1)
 		if err != nil {
 			return Result{}, fmt.Errorf("entry %d: %w", i+1, err)
 		}
-		entry := Entry{Dir: dir}
-		target, err := entry.inspect(uid)
-		if err != nil {
-			return Result{}, fmt.Errorf("entry %d: %w", i+1, err)
-		}
-		entry.DuplicateOf = names[dir]
-		if entry.DuplicateOf == 0 {
-			names[dir] = i + 1
-		}
-		if target != nil {
-			if first := targets[*target]; first != 0 {
-				entry.DuplicateOf = first
-			} else {
-				targets[*target] = i + 1
-			}
-		}
-		ordered[i] = dir
+		ordered[i] = entry.Dir
 		result.Entries = append(result.Entries, entry)
 	}
 	result.Value = strings.Join(ordered, ":")
 	return result, nil
+}
+
+type directoryScan struct {
+	uid     int
+	names   map[string]int
+	targets map[identity]int
+}
+
+func newScan() directoryScan {
+	return directoryScan{os.Geteuid(), make(map[string]int), make(map[identity]int)}
+}
+
+func (s directoryScan) check(raw string, position int) (Entry, error) {
+	dir, err := normalize(raw)
+	if err != nil {
+		return Entry{Dir: raw}, err
+	}
+	entry := Entry{Dir: dir}
+	target, err := entry.inspect(s.uid)
+	if err != nil {
+		return entry, err
+	}
+	entry.DuplicateOf = s.names[dir]
+	if entry.DuplicateOf == 0 {
+		s.names[dir] = position
+	}
+	if target != nil {
+		if first := s.targets[*target]; first != 0 {
+			entry.DuplicateOf = first
+		} else {
+			s.targets[*target] = position
+		}
+	}
+	return entry, nil
+}
+
+type Option struct {
+	Entry
+	Invalid bool
+	Err     error
+}
+
+// ImportOptions keeps rejected components visible and never expands shell
+// syntax. DuplicateOf indexes the draft followed by all inherited components.
+func ImportOptions(draft []string, inherited string) ([]Option, error) {
+	scan := newScan()
+	for i, dir := range draft {
+		if _, err := scan.check(dir, i+1); err != nil {
+			return nil, fmt.Errorf("draft entry %d: %w", i+1, err)
+		}
+	}
+	var options []Option
+	for raw := range strings.SplitSeq(inherited, ":") {
+		entry, err := scan.check(raw, len(draft)+len(options)+1)
+		option := Option{Entry: entry, Err: err}
+		if err != nil {
+			_, syntaxErr := normalize(raw)
+			option.Invalid = syntaxErr != nil
+		}
+		options = append(options, option)
+	}
+	return options, nil
 }

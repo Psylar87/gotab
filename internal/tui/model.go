@@ -91,7 +91,7 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 		// Schedule only after completion so background reads never pile up.
 		return m, m.Init()
-	case pathDebounce, pathChecked:
+	case pathDebounce, pathChecked, pathScanned:
 		if m.CurrentView == ViewPaths {
 			return m, m.paths.validation(msg)
 		}

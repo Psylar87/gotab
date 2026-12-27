@@ -22,6 +22,8 @@ const (
 	pathDiscard
 	pathPreview
 	pathHelp
+	pathImport
+	pathImportReview
 )
 
 // The draft has no crontab backend. Returning to the dashboard restores the
@@ -36,6 +38,7 @@ type pathManager struct {
 	problem         string
 	pending         *pathRequest
 	candidate       pathlist.Result
+	imports         pathSelection
 }
 
 func newPathManager(home string, dirs []string) (*pathManager, error) {
@@ -51,6 +54,9 @@ func newPathManager(home string, dirs []string) (*pathManager, error) {
 }
 
 func (p *pathManager) show(screen pathScreen) {
+	if screen == pathList {
+		p.imports = pathSelection{}
+	}
 	p.screen, p.offset, p.problem, p.pending = screen, 0, "", nil
 }
 
@@ -137,6 +143,15 @@ func (p *pathManager) checkInput(submit bool) tea.Cmd {
 
 func (p *pathManager) validation(msg tea.Msg) tea.Cmd {
 	switch msg := msg.(type) {
+	case pathScanned:
+		if p.pending == msg.request {
+			p.pending = nil
+			if msg.err != nil {
+				p.problem = msg.err.Error()
+				return nil
+			}
+			p.imports = pathSelection{options: msg.options, selected: make([]bool, len(msg.options))}
+		}
 	case pathDebounce:
 		if msg.request == p.pending {
 			return msg.request.check
@@ -147,7 +162,14 @@ func (p *pathManager) validation(msg tea.Msg) tea.Cmd {
 		}
 		p.pending = nil
 		if msg.err != nil {
+			if p.screen == pathImportReview {
+				p.show(pathImport)
+			}
 			p.problem = msg.err.Error()
+			return nil
+		}
+		if p.screen == pathImport || p.screen == pathImportReview {
+			p.reviewImport(msg.result)
 			return nil
 		}
 		if p.screen == pathInput {
@@ -221,6 +243,8 @@ func (m *Model) updatePaths(k tea.KeyMsg) tea.Cmd {
 			}
 		case pathReview:
 			p.show(pathInput)
+		case pathImportReview:
+			p.show(pathImport)
 		default:
 			p.show(pathList)
 		}
@@ -230,6 +254,8 @@ func (m *Model) updatePaths(k tea.KeyMsg) tea.Cmd {
 		return nil
 	}
 	switch p.screen {
+	case pathImport:
+		return p.importKey(key)
 	case pathInput:
 		return p.updateInput(k)
 	case pathList:
@@ -250,9 +276,12 @@ func (m *Model) updatePaths(k tea.KeyMsg) tea.Cmd {
 			p.pending = &pathRequest{dirs, min(p.index, len(dirs)-1), true}
 			return p.pending.check
 		}
-	case pathReview, pathPreview, pathHelp:
+	case pathReview, pathPreview, pathHelp, pathImportReview:
 		switch key {
 		case "enter":
+			if p.screen == pathImportReview {
+				return p.checkImport()
+			}
 			if p.screen == pathReview {
 				index := p.index
 				if !p.editing {
@@ -280,6 +309,8 @@ func (m *Model) updatePaths(k tea.KeyMsg) tea.Cmd {
 func (p *pathManager) listKey(key string, w int) tea.Cmd {
 	count := len(p.draft.Entries)
 	switch key {
+	case "i":
+		return p.openImport()
 	case "a":
 		p.beginInput(false, w)
 	case "?":

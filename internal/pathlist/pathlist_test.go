@@ -141,6 +141,30 @@ func TestLinkTargetWithParentTraversal(t *testing.T) {
 	require.Equal(t, 1, result.Entries[1].DuplicateOf)
 }
 
+func TestImportOptions(t *testing.T) {
+	root := resolvedTempDir(t)
+	bin, alias := root+"/bin", root+"/alias"
+	require.NoError(t, os.Mkdir(bin, 0700))
+	require.NoError(t, os.Symlink("bin", alias))
+	options, err := ImportOptions([]string{bin}, ":"+alias+":$HOME:"+root+"/future:"+root+"/future/")
+	require.NoError(t, err)
+	require.Len(t, options, 5)
+	require.True(t, options[0].Invalid)
+	require.Equal(t, 1, options[1].DuplicateOf)
+	require.Equal(t, alias, options[1].Dir)
+	require.True(t, options[2].Invalid)
+	require.NoError(t, options[3].Err)
+	require.Equal(t, 5, options[4].DuplicateOf)
+	require.NoDirExists(t, root+"/future")
+	require.NoError(t, os.Chmod(bin, 0777))
+	options, err = ImportOptions(nil, alias)
+	require.NoError(t, err)
+	require.ErrorContains(t, options[0].Err, "world-writable")
+	require.False(t, options[0].Invalid)
+	_, err = ImportOptions([]string{bin}, alias)
+	require.ErrorContains(t, err, "draft entry 1")
+}
+
 func FuzzParse(f *testing.F) {
 	for _, input := range []string{"/a/b:~/bin", "${HOME}/My Tools", "/a::/b", "/a/../b", "/\x00", "/一/二"} {
 		f.Add(input, "/home/example")

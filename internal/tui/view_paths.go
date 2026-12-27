@@ -91,7 +91,10 @@ func pathFooter(s *styles, w int) []string {
 		{"↑↓ Navigate", "a Add", "Enter Edit", "d Remove"},
 		{"K/J Reorder", "v Preview", "? Help", "Esc Back"},
 	}
-	if w < 48 {
+	if w >= 54 {
+		rows[0] = []string{"↑↓ Navigate", "a Add", "i Import", "Enter Edit", "d Remove"}
+		rows[1] = []string{"K/J Reorder", "v Preview", "", "? Help", "Esc Back"}
+	} else if w < 48 {
 		rows[0] = []string{"↑↓ Move", "a Add", "↵ Edit", "d Remove"}
 		rows[1] = []string{"K/J Up/Dn", "v View", "? Help", "Esc Back"}
 	}
@@ -109,6 +112,10 @@ func pathFooter(s *styles, w int) []string {
 	lines := make([]string, len(rows))
 	for r, row := range rows {
 		for i, item := range row {
+			if item == "" {
+				lines[r] += strings.Repeat(" ", widths[i])
+				continue
+			}
 			key, action, _ := strings.Cut(item, " ")
 			lines[r] += s.key.Render(key) + " " + s.secondary.Render(action) + strings.Repeat(" ", widths[i]-lipgloss.Width(item))
 		}
@@ -132,6 +139,8 @@ func (p *pathManager) render(s *styles, w, h int) (string, string) {
 	switch p.screen {
 	case pathList:
 		return "PATH Manager", p.renderList(s, w, h)
+	case pathImport:
+		return "Import Terminal PATH", p.renderImport(s, w, h)
 	case pathInput:
 		return p.renderInput(s, w, h)
 	case pathRemove, pathDiscard:
@@ -147,10 +156,17 @@ func (p *pathManager) render(s *styles, w, h int) (string, string) {
 	}
 	title, lines := p.reference(s, w)
 	footer := pathKeys(s, w, "↑↓ Scroll", "Esc Back")
-	if p.screen == pathReview {
-		footer = pathKeys(s, w, "Enter Accept", "Esc Back")
+	if p.screen == pathReview || p.screen == pathImportReview {
+		action := "Enter Accept"
+		if p.screen == pathImportReview {
+			action = "Enter Import"
+			if p.pending != nil {
+				action = "Checking…"
+			}
+		}
+		footer = pathKeys(s, w, action, "Esc Back")
 		if w >= 36 {
-			footer = pathKeys(s, w, "↑↓ Scroll", "Enter Accept", "Esc Back")
+			footer = pathKeys(s, w, "↑↓ Scroll", action, "Esc Back")
 		}
 	}
 	visible := h - 1
@@ -172,6 +188,9 @@ func (p *pathManager) renderList(s *styles, w, h int) string {
 	n := len(p.draft.Entries)
 	rule := s.border.Render(strings.Repeat("─", w))
 	footer := []string{pathKeys(s, w, "a Add", "? Help", "Esc Back")}
+	if w >= 30 {
+		footer = []string{pathKeys(s, w, "a Add", "i Import", "? Help", "Esc Back")}
+	}
 	if w >= 36 && n > 0 {
 		footer = pathFooter(s, w)
 	}
@@ -340,13 +359,16 @@ func (p *pathManager) reference(s *styles, w int) (string, []string) {
 	if p.screen == pathHelp {
 		lines := []string{s.name.Render("Search priority")}
 		lines = append(lines, pathWrap("The first matching executable wins. New directories go last.", w)...)
-		for _, item := range []string{"↑↓/jk Navigate", "a Add directories", "Enter Edit directory", "d Remove", "K Move up", "J Move down", "v Preview PATH", "Esc Back"} {
+		for _, item := range []string{"↑↓/jk Navigate", "a Add directories", "i Import PATH", "Enter Edit directory", "d Remove", "K Move up", "J Move down", "v Preview PATH", "Esc Back"} {
 			key, text, _ := strings.Cut(item, " ")
 			lines = append(lines, s.key.Render(fitToWidth(key, 7))+text)
 		}
 		return "PATH Shortcuts", lines
 	}
 	title, result := "PATH Preview", p.draft
+	if p.screen == pathImportReview {
+		return "Review PATH Import", p.importSummary(s, w)
+	}
 	if p.screen == pathReview {
 		title, result = "Review PATH Changes", p.candidate
 	}

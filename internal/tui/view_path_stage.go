@@ -88,28 +88,16 @@ func pathDelta(before, after []string) (added, removed int, priority bool) {
 	return
 }
 
-func (p *pathManager) stageLines(s *styles, w, h int) []string {
-	g := p.global
-	scope := g.scope()
-	before := strings.Split(p.original.Value, ":")
-	after := p.directories()
-	added, removed, priority := pathDelta(before, after)
-	summary := fmt.Sprintf("%d added · %d removed", added, removed)
-	if priority && added+removed == 0 {
-		summary = "Priority changed"
-	}
-	current := "PATH=" + scope.Value
-	proposed := "PATH=" + g.edit.Result.Value
-	var warnings []string
-	notes := []string{}
+// Compare against the installed scope for pending changes and against the
+// current draft for staging. Never repeat filesystem checks during rendering.
+func pathSafety(scope cron.PathScope, after []string, entries []pathlist.Entry, reset bool) (warnings, notes []string) {
+	before := strings.Split(scope.DraftValue(), ":")
+	_, _, priority := pathDelta(before, after)
 	seen := make(map[string]bool)
 	if scope.Line == 0 {
-		current = "System default (unknown)"
 		warnings = append(warnings, "This creates a PATH declaration. Cron's default may differ.")
 	}
-	if g.reset {
-		summary = "Restore system default"
-		proposed = "Remove this PATH declaration and use cron's default."
+	if reset {
 		warnings = append(warnings, "Cron's default may omit directories these jobs need.")
 	} else {
 		for _, dir := range []string{"/usr/bin", "/bin"} {
@@ -120,7 +108,7 @@ func (p *pathManager) stageLines(s *styles, w, h int) []string {
 		if priority {
 			warnings = append(warnings, "Priority changed. Jobs may run different versions of commands.")
 		}
-		for _, entry := range g.edit.Result.Entries {
+		for _, entry := range entries {
 			for _, reason := range pathWarnings(entry) {
 				warnings = append(warnings, entry.Dir+" — "+reason)
 			}
@@ -140,6 +128,29 @@ func (p *pathManager) stageLines(s *styles, w, h int) []string {
 			}
 		}
 	}
+	return warnings, notes
+}
+
+func (p *pathManager) stageLines(s *styles, w, h int) []string {
+	g := p.global
+	scope := g.scope()
+	before := strings.Split(p.original.Value, ":")
+	after := p.directories()
+	added, removed, priority := pathDelta(before, after)
+	summary := fmt.Sprintf("%d added · %d removed", added, removed)
+	if priority && added+removed == 0 {
+		summary = "Priority changed"
+	}
+	current := "PATH=" + scope.Value
+	proposed := "PATH=" + g.edit.Result.Value
+	if scope.Line == 0 {
+		current = "System default (unknown)"
+	}
+	if g.reset {
+		summary = "Restore system default"
+		proposed = "Remove this PATH declaration and use cron's default."
+	}
+	warnings, notes := pathSafety(scope, after, g.edit.Result.Entries, g.reset)
 	rule := s.border.Render(strings.Repeat("─", w))
 	lines := []string{}
 	heading := func(title, detail string) {

@@ -234,8 +234,10 @@ Press `u` to review the draft. The dashboard marks added (`+`), modified
 (`~`), paused (`○`) and resumed (`●`) jobs. Deleted jobs (`−`) appear in
 the review with their original schedule and command. Each job counts once,
 even if you edit it several times. Reverting an edit or deleting a newly
-created job removes it from the review. PATH changes appear separately,
-with the previous and proposed values for each declaration.
+created job removes it from the review. The summary counts job and PATH
+changes separately. Each PATH edit shows the previous and proposed values
+and any safety warnings from the draft. Paused and resumed jobs show their
+status transition alongside the schedule and command.
 
 Scroll with `↑`/`↓` or `PgUp`/`PgDn`. Press `Esc` to return to the dashboard
 or `s` to confirm saving the entire draft.

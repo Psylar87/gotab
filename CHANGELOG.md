@@ -26,6 +26,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Pending Changes separates PATH and job counts, shows job status
+  transitions, and keeps PATH warnings visible before saving.
 - New Job and Edit Job group details, schedule controls and a live preview
   with the next run and scheduling time zone. The editor adapts to narrow
   terminals and shows validation errors inline.

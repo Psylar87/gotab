@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Customize PATH in New Job and Edit Job. Copy inherited directories or
   start empty, add or import directories, and review changes before
   returning to the form. Restore inheritance with `R` in Job PATH Manager.
+  Undoing an unsaved override keeps schedule-only edits free of extra comments.
 - Keep dashboard content within 88 columns and show inherited, custom or
   unverified PATH in the selected job's details.
   Press `e` to compare custom and inherited paths in Job Environment.

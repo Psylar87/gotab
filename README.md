@@ -272,7 +272,8 @@ save checks before backup and again immediately before installation. Native
 
 For existing entries, gotab displays the executable filename or the script
 filename for common interpreters. Changing only the schedule of a native job
-doesn't add a comment. Creating, renaming, changing the command, or pausing a
+doesn't add a comment, even if you tried a custom PATH and restored inheritance
+before saving. Creating, renaming, changing the command, or pausing a
 job stores its ID and name in an ordinary comment immediately above the job:
 
 ```cron

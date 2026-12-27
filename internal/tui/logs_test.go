@@ -9,6 +9,7 @@ import (
 	"github.com/Psylar87/gotab/internal/config"
 	"github.com/Psylar87/gotab/internal/cron"
 	"github.com/Psylar87/gotab/internal/logger"
+	"github.com/Psylar87/gotab/internal/pathlist"
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
 	"github.com/charmbracelet/x/ansi"
@@ -96,6 +97,39 @@ func TestScrollLogs(t *testing.T) {
 	require.Contains(t, m.View(), "Enlarge")
 	press(m, tea.KeyEsc)
 	require.Equal(t, ViewList, m.CurrentView)
+}
+
+func TestManualRunWithJobPathKeepsExistingLogIdentity(t *testing.T) {
+	old := config.LogPath
+	config.LogPath = t.TempDir()
+	t.Cleanup(func() { config.LogPath = old })
+	require.NoError(t, os.Chmod(config.LogPath, 0700))
+	t.Setenv("PATH", "/bin:/usr/bin")
+	table := &testTable{text: "PATH=/bin\n@daily echo \"$PATH\"\n"}
+	editor, err := cron.Open(table, func(string) error { return nil })
+	require.NoError(t, err)
+	j := editor.Jobs()[0]
+	m := sizedModel(editor)
+	m.Update(runSelectedJob(m)())
+	before, err := logger.ReadLog(j.ID)
+	require.NoError(t, err)
+	require.Equal(t, "/bin:/usr/bin\n", before.Stdout)
+	custom, err := pathlist.Check([]string{"/usr/bin", "/bin"})
+	require.NoError(t, err)
+	require.NoError(t, editor.PutWithPath(j.ID, j.Name, j.Command, j.Schedule, custom))
+	require.NoError(t, editor.Save())
+	require.NoError(t, editor.Reload())
+	require.Equal(t, j.ID, editor.Jobs()[0].ID)
+	unchanged, err := logger.ReadLog(j.ID)
+	require.NoError(t, err)
+	require.Equal(t, before, unchanged)
+	m = sizedModel(editor)
+	m.Update(runSelectedJob(m)())
+	after, err := logger.ReadLog(j.ID)
+	require.NoError(t, err)
+	require.Equal(t, "/usr/bin:/bin\n", after.Stdout)
+	require.NotNil(t, after.Run)
+	require.True(t, after.Run.Success)
 }
 
 func TestManualRunUpdatesOpenLog(t *testing.T) {

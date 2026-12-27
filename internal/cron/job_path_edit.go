@@ -48,10 +48,14 @@ func (e *Editor) PutWithPath(id, name, command, schedule string, reviewed pathli
 		line.job, line.managed, line.raw = &job, true, preview.Raw
 		line.pathCheck = &preview.Result
 	}
-	// Undoing a PATH edit on a previously plain job must also undo the
-	// generated ID header, including when no other field changed.
+	// For a previously plain job, apply the ordinary header rules to the
+	// remaining edits. A schedule change alone needs no generated ID.
 	if base, ok := e.original[job.ID]; ok && *base.job == job {
 		*line = base
+	} else if ok && !base.managed && job.CustomPath == "" && line.managed {
+		if err := draft.replace(index, &job); err != nil {
+			return err
+		}
 	}
 	if err := draft.checkJobPathBindings(draft.content()); err != nil {
 		return err

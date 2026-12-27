@@ -24,7 +24,7 @@ func (m *Model) renderList() string {
 	}
 	top := []string{title, ""}
 	markers := make(map[string]string, len(m.changes))
-	if n := len(m.changes); n > 0 {
+	if n := m.pendingCount(); n > 0 {
 		for _, change := range m.changes {
 			if change.Kind != cron.Deleted {
 				markers[change.After.ID] = s.changeMarker(change.Kind)
@@ -44,7 +44,7 @@ func (m *Model) renderList() string {
 		if w < len(warning) {
 			warning = "Changed · i Reload"
 		}
-		if len(m.changes) > 0 {
+		if m.pendingCount() > 0 {
 			top = append(top, s.pending.Render(warning))
 		} else {
 			top[1] = s.pending.Render(warning)

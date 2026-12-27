@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Press `p` to manage native cron PATH declarations, add directories
+  manually or import selected terminal directories, and review affected
+  jobs before staging. Saving rechecks the edited paths and requires
+  confirmation.
 - Press `t` on the dashboard to preview and save one of nine themes:
   four Catppuccin variants, Tokyo Night, Dracula, Nord,
   Gruvbox Dark and Terminal Native. Catppuccin Mocha remains the default.

@@ -33,15 +33,13 @@ func pathFixture(t *testing.T, empty bool) (*Model, string) {
 		require.False(t, editor.Dirty())
 	})
 	m := sizedModel(editor)
-	pathKeysTest(t, m, "p")
-	require.Equal(t, ViewList, m.CurrentView)
 	var dirs []string
 	if !empty {
 		dirs = []string{root + "/first", root + "/second"}
 	}
 	m.paths, err = newPathManager(root, dirs)
 	require.NoError(t, err)
-	pathKeysTest(t, m, "p")
+	m.CurrentView = ViewPaths
 	require.Equal(t, ViewPaths, m.CurrentView)
 	return m, root
 }

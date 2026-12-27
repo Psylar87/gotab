@@ -1,6 +1,7 @@
 package tui
 
 import (
+	"os"
 	"time"
 
 	"github.com/Psylar87/gotab/internal/cron"
@@ -32,7 +33,7 @@ type Model struct {
 	themeOverride bool
 	themeWarning  string
 	helpOffset    int
-	paths         *pathManager // Only enabled with an explicit in-memory draft.
+	paths         *pathManager
 	editor        *cron.Editor
 	Jobs          []*cron.CronJob
 	SelectedIndex int
@@ -45,6 +46,7 @@ type Model struct {
 	environment  environmentPanel
 	external     externalState
 	changes      []cron.Change
+	pathChanges  []cron.PathChange
 	reviewOffset int
 	reviewRows   []string
 
@@ -65,6 +67,7 @@ func NewModel(editor *cron.Editor) *Model {
 		editor:        editor,
 		Jobs:          editor.Jobs(),
 		changes:       editor.Changes(),
+		pathChanges:   editor.PathChanges(),
 		SelectedIndex: 0,
 		ScrollOffset:  0,
 		CurrentView:   ViewList,
@@ -131,8 +134,12 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		if m.CurrentView == ViewList && msg.String() == "r" {
 			return m, runSelectedJob(m)
 		}
-		if m.CurrentView == ViewList && msg.String() == "p" && m.paths != nil && m.paths.global != nil {
-			return m, m.openGlobalPaths(m.paths.home)
+		if m.CurrentView == ViewList && msg.String() == "p" {
+			home, err := os.UserHomeDir()
+			if err != nil {
+				home = "" // Manual absolute paths remain available.
+			}
+			return m, m.openGlobalPaths(home)
 		}
 		m = handleKeyPress(m, msg.String())
 	case runResult:
@@ -220,6 +227,7 @@ func (m *Model) GetSelectedJob() *cron.CronJob {
 func (m *Model) ReloadJobs() {
 	m.Jobs = m.editor.Jobs()
 	m.changes = m.editor.Changes()
+	m.pathChanges = m.editor.PathChanges()
 	m.reviewRows = nil
 
 	if m.SelectedIndex >= len(m.Jobs) {

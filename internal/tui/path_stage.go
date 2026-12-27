@@ -91,10 +91,6 @@ func (m *Model) proposePath(reset bool) tea.Cmd {
 		p.problem = "Crontab changed externally. Reload before staging."
 		return nil
 	}
-	if !reset && p.draft.Value == p.original.Value {
-		p.problem = "No PATH changes"
-		return nil
-	}
 	if reset && !p.global.canReset() {
 		p.problem = "System default cannot be restored in this scope."
 		return nil
@@ -104,6 +100,9 @@ func (m *Model) proposePath(reset bool) tea.Cmd {
 		return nil
 	}
 	req := &pathRequest{dirs: p.directories(), submit: true}
+	if !reset && p.draft.Value == p.original.Value {
+		req.dirs = strings.Split(p.global.scope().DraftValue(), ":")
+	}
 	check := m.editor.PreparePath(p.global.scope(), req.dirs, reset)
 	p.pending, p.problem = req, ""
 	p.global.reset = reset
@@ -160,6 +159,9 @@ func (m *Model) finishPathChange(msg tea.Msg) {
 		}
 		m.ReloadJobs()
 		m.CurrentView = ViewList
-		m.InfoMsg = "PATH staged in memory. Installation is disabled in this preview."
+		m.InfoMsg = "PATH staged. The installed crontab is unchanged."
+		if len(m.pathChanges) == 0 {
+			m.InfoMsg = "PATH matches the installed crontab"
+		}
 	}
 }

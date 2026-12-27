@@ -74,7 +74,8 @@ type Entry struct {
 	Dir         string
 	Permissions *uint32 // POSIX mode bits of the target directory, when known.
 	Warnings    []Warning
-	DuplicateOf int // One-based position of the first match, or zero.
+	DuplicateOf int      // One-based position of the first match, or zero.
+	target      identity // Detect a replaced directory or retargeted link at save time.
 }
 
 type Result struct {
@@ -129,6 +130,7 @@ func (s directoryScan) check(raw string, position int) (Entry, error) {
 		s.names[dir] = position
 	}
 	if target != nil {
+		entry.target = *target
 		if first := s.targets[*target]; first != 0 {
 			entry.DuplicateOf = first
 		} else {

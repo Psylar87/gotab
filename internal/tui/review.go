@@ -30,6 +30,8 @@ func (s *styles) changeMarker(kind cron.ChangeKind) string {
 	}
 }
 
+func (m *Model) pendingCount() int { return len(m.changes) + len(m.pathChanges) }
+
 func (m *Model) layoutReview() {
 	w, h := m.contentAreaSize()
 	var lines []string
@@ -38,6 +40,28 @@ func (m *Model) layoutReview() {
 		for _, part := range strings.Split(ansi.Hardwrap(value, width, true), "\n") {
 			lines = append(lines, m.styles.secondary.Render(fitToWidth(label, 8))+part)
 			label = ""
+		}
+	}
+	for _, c := range m.pathChanges {
+		if len(lines) > 0 {
+			lines = append(lines, "")
+		}
+		line := c.After.Line
+		if c.Kind == cron.Deleted {
+			line = c.Before.Line
+		}
+		title := m.styles.changeMarker(c.Kind) + " " + string(c.Kind) + " · " + m.styles.name.Render(fmt.Sprintf("PATH · line %d", line))
+		lines = append(lines, strings.Split(ansi.Hardwrap(title, max(1, w), true), "\n")...)
+		value := func(scope cron.PathScope) string {
+			if scope.Line == 0 {
+				return "System default"
+			}
+			return "PATH=" + terminalText(scope.Value)
+		}
+		add("Before", value(c.Before))
+		add("After", value(c.After))
+		if c.Kind != cron.Deleted {
+			add("Scope", jobCount(len(c.After.JobIDs))+" in the draft")
 		}
 	}
 	for _, c := range m.changes {
@@ -83,7 +107,7 @@ func (m *Model) updateReview(key string) {
 		m.CurrentView = ViewList
 		return
 	case "s":
-		if len(m.changes) > 0 {
+		if m.pendingCount() > 0 {
 			prepareSaveConfirm(m)
 		}
 		return
@@ -104,14 +128,14 @@ func (m *Model) updateReview(key string) {
 }
 
 func (m *Model) renderReview(w, h int) string {
-	if len(m.changes) == 0 {
+	if m.pendingCount() == 0 {
 		return "No pending changes.\n\n" + m.styles.secondary.Render("Esc Back")
 	}
 	all := m.reviewRows
 	page := max(1, h-3)
 	start := max(0, min(m.reviewOffset, len(all)-page))
 	end := min(start+page, len(all))
-	title := changeCount(len(m.changes))
+	title := changeCount(m.pendingCount())
 	help := "s Save   Esc Back"
 	if m.external.changed {
 		title = "External changes detected"

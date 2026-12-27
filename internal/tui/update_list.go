@@ -24,10 +24,6 @@ func handleListKeyDown(m *Model, key string) *Model {
 		m.CurrentView = ViewHelp
 	case "t":
 		m.openThemes()
-	case "p":
-		if m.paths != nil {
-			m.CurrentView = ViewPaths
-		}
 	case "enter":
 		if job := m.GetSelectedJob(); job != nil {
 			m.beginForm(job)
@@ -129,8 +125,11 @@ func prepareSaveConfirm(m *Model) {
 	}
 	m.CurrentView = ViewConfirm
 	m.ConfirmMessage = "Save to system crontab?"
-	if len(m.changes) > 0 {
-		m.ConfirmMessage = "Save " + changeCount(len(m.changes)) + " to system crontab?"
+	if m.pendingCount() > 0 {
+		m.ConfirmMessage = "Save " + changeCount(m.pendingCount()) + " to system crontab?"
+		if len(m.pathChanges) > 0 {
+			m.ConfirmMessage = "Save " + changeCount(m.pendingCount()) + ", including PATH, to system crontab?"
+		}
 	}
 	m.ConfirmAction = m.syncAction(m.editor.Save)
 }

@@ -40,7 +40,7 @@ func TestStagePathScope(t *testing.T) {
 	pathKeysTest(t, m, tea.KeyEsc, "s", tea.KeyEnter)
 	require.Equal(t, ViewList, m.CurrentView)
 	require.True(t, m.editor.Dirty())
-	require.ErrorContains(t, m.editor.Save(), "preview-only")
+	require.Contains(t, m.View(), "Unsaved changes: 1")
 	for i, want := range []string{"", "/bin:/usr/bin", "/bin:/usr/bin", "/bin"} {
 		env, err := m.editor.Environment(m.Jobs[i].ID)
 		require.NoError(t, err)

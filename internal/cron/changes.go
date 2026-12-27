@@ -25,6 +25,7 @@ func (e *Editor) checkpoint(text string) {
 	e.base = text
 	e.original = make(map[string]entry)
 	e.order = nil
+	number := 1
 	for i := range e.entries {
 		line := &e.entries[i]
 		// Appending after a final line without a newline introduces a
@@ -37,8 +38,13 @@ func (e *Editor) checkpoint(text string) {
 			line.managed = line.managed || job.Stopped
 			e.original[job.ID] = *line
 			e.order = append(e.order, job.ID)
+		} else if key, _, ok := declaration(line.raw); ok && key == "PATH" {
+			line.pathLine = number
+			line.pathCheck = nil
 		}
+		number += entryLines(*line)
 	}
+	e.originalPaths = e.PathScopes()
 }
 
 func (e *Editor) replace(index int, job *CronJob) {

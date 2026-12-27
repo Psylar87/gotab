@@ -186,6 +186,7 @@ the dashboard, even if it isn't shown in the footer.
 | `i` | Reload the installed crontab after confirmation |
 | `b` | Back up the installed crontab |
 | `e` | Inspect the selected job's environment |
+| `p` | Manage cron's PATH |
 | `r` / `l` | Run now / view manual run logs |
 | `t` | Preview and save a theme |
 | `?` | Show keyboard shortcuts |
@@ -233,7 +234,8 @@ Press `u` to review the draft. The dashboard marks added (`+`), modified
 (`~`), paused (`○`) and resumed (`●`) jobs. Deleted jobs (`−`) appear in
 the review with their original schedule and command. Each job counts once,
 even if you edit it several times. Reverting an edit or deleting a newly
-created job removes it from the review.
+created job removes it from the review. PATH changes appear separately,
+with the previous and proposed values for each declaration.
 
 Scroll with `↑`/`↓` or `PgUp`/`PgDn`. Press `Esc` to return to the dashboard
 or `s` to confirm saving the entire draft.
@@ -322,6 +324,41 @@ gotab rejects overlapping manual runs of the same job in the same log
 directory. This doesn't prevent cron from running it on schedule.
 The viewer reads the last 64 KiB of each stream. Output on disk can still
 grow during a run. Keep logs private (`0600`); linked files are rejected.
+
+<details>
+<summary>Manage cron's PATH</summary>
+
+Press `p` on the dashboard. Cron searches directories in order when a job
+uses a command like `rclone` without an absolute path. A `PATH` declaration
+applies to subsequent jobs until the next `PATH`. If there are multiple
+scopes, select the one you want to edit. Paused jobs inherit it when resumed.
+
+If there is no declaration, gotab suggests `/usr/bin:/bin`. Your cron
+daemon's actual default may differ. Opening the manager makes no changes.
+
+- `a` adds directories at the end. Use absolute paths, including spaces, or
+  start with `~`, `$HOME` or `${HOME}`. Separate multiple paths with colons.
+- `i` lists the PATH inherited by gotab. Use `Space` to select directories,
+  `Enter` to review and `Enter` again to import in terminal order. gotab
+  never sources shell configuration files.
+- `Enter` edits, `d` removes, `K`/`J` move a directory up/down and `v`
+  previews the value. Changing priority can change which program runs.
+- Where available, `R` reviews removing a declaration to restore cron's
+  default. An empty directory list cannot be saved as `PATH=`.
+
+Press `s` in the manager to review affected jobs, then `Enter` to stage.
+On the dashboard, `u` reviews all pending changes and `s` asks for
+confirmation before backing up and installing the crontab. If directory
+checks change before saving, reopen `p` and review again with `s`.
+
+Review missing directories and permission warnings carefully. Anyone
+who can write to a search directory may be able to replace programs.
+gotab blocks unsafe entries such as world-writable directories and relative
+paths. If an existing scope cannot be safely edited, its text is preserved;
+inspect it with `crontab -e`. Changes do not affect your terminal PATH or
+manual runs.
+
+</details>
 
 <details>
 <summary>Job environment and Homebrew paths</summary>

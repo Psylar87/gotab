@@ -52,7 +52,7 @@ func TestShortcutReference(t *testing.T) {
 		view := ansi.Strip(m.View())
 		for _, label := range []string{"Navigation", "Job Management", "Crontab", "Appearance",
 			"Delete job", "View logs", "Job environment", "Review changes", "Reload crontab",
-			"Create backup", "Change theme", "Esc or ? Back"} {
+			"Create backup", "Change theme", "Esc or ? Back", "PATH Manager"} {
 			require.Contains(t, view, label)
 		}
 		require.NotContains(t, view, "▸")

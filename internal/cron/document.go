@@ -4,6 +4,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/Psylar87/gotab/internal/pathlist"
 	"github.com/google/uuid"
 )
 
@@ -18,6 +19,8 @@ type entry struct {
 	job                       *CronJob
 	indent, separator, ending string
 	managed                   bool
+	pathLine                  int // Installed line, stable across job edits; zero for additions.
+	pathCheck                 *pathlist.Result
 }
 
 func parseDocument(text string) []entry {

@@ -64,23 +64,22 @@ func (m *Model) renderHelp(w, h int) string {
 	}
 	var lines []string
 	group := func(title string, items ...string) {
-		if len(lines) > 0 && h >= 23 {
+		if len(lines) > 0 && h >= 25 {
 			lines = append(lines, "")
 		}
 		lines = append(lines, s.name.Render(title))
 		lines = append(lines, items...)
 	}
-	group("Navigation", item("↑↓ j/k", "Navigate jobs"), item("q", "Quit"))
+	if h <= 20 && w >= 40 {
+		group("Navigation", item("↑↓ j/k", "Navigate jobs")+"    "+s.key.Render("q")+" Quit")
+	} else {
+		group("Navigation", item("↑↓ j/k", "Navigate jobs"), item("q", "Quit"))
+	}
 	jobs := []string{
 		item("n", "New job"), item("Enter", "Edit job"), item("Space", "Pause / Resume"),
 		item("d", "Delete job"), item("r", "Run now"), item("l", "View logs")}
-	if m.paths == nil {
-		jobs = append(jobs, item("e", "Job environment"))
-	}
 	group("Job Management", jobs...)
-	if m.paths != nil {
-		group("Environment", item("e", "Job environment"), item("p", "PATH Manager"))
-	}
+	group("Environment", item("e", "Job environment"), item("p", "PATH Manager"))
 	group("Crontab", item("s", "Save changes"), item("u", "Review changes"),
 		item("i", "Reload crontab"), item("b", "Create backup"))
 	group("Appearance", item("t", "Change theme"))

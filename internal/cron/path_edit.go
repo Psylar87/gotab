@@ -3,6 +3,7 @@ package cron
 import (
 	"errors"
 	"fmt"
+	"reflect"
 	"slices"
 	"strings"
 
@@ -21,7 +22,7 @@ type PathEdit struct {
 // PreparePath snapshots the document on the UI thread before performing
 // filesystem validation in the background. Cancelled requests cannot stage.
 func (e *Editor) PreparePath(scope PathScope, dirs []string, reset bool) func() (PathEdit, error) {
-	snapshot := Editor{entries: slices.Clone(e.entries)}
+	snapshot := Editor{entries: slices.Clone(e.entries), originalPaths: e.originalPaths}
 	dirs = slices.Clone(dirs)
 	return func() (PathEdit, error) {
 		if reset {
@@ -42,7 +43,9 @@ func (e *Editor) StagePath(edit PathEdit) error {
 		return errors.New("PATH proposal is unchanged or stale; review again")
 	}
 	e.entries = slices.Clone(edit.entries)
-	e.pathStaged = true
+	if !e.Dirty() {
+		e.checkpoint(e.base)
+	}
 	return nil
 }
 
@@ -61,6 +64,9 @@ func (e *Editor) ProposePath(scope PathScope, dirs []string) (PathEdit, error) {
 	edit := PathEdit{Scope: scope, Result: result, before: slices.Clone(e.entries), entries: slices.Clone(e.entries)}
 	if result.Value == scope.DraftValue() || (scope.Line != 0 && strings.Join(dirs, ":") == scope.Value) {
 		edit.Result.Value = scope.DraftValue()
+		if scope.Line != 0 && e.entries[index].pathCheck != nil && !reflect.DeepEqual(*e.entries[index].pathCheck, result) {
+			edit.entries[index].pathCheck = &result
+		}
 		return edit, nil
 	}
 	var raw string
@@ -70,10 +76,17 @@ func (e *Editor) ProposePath(scope PathScope, dirs []string) (PathEdit, error) {
 			ending = "\r\n"
 		}
 		raw = "PATH=" + result.Value + ending
-		edit.entries = slices.Insert(edit.entries, 0, entry{raw: raw})
+		edit.entries = slices.Insert(edit.entries, 0, entry{raw: raw, pathCheck: &result})
 	} else {
 		raw = replacePathValue(e.entries[index].raw, result.Value)
 		edit.entries[index].raw = raw
+		edit.entries[index].pathCheck = &result
+		for _, original := range e.originalPaths {
+			if original.Line != 0 && original.Line == e.entries[index].pathLine && original.Value == result.Value {
+				edit.entries[index].pathCheck = nil
+				break
+			}
+		}
 	}
 	// Stay below the 1000-byte environment line buffer in traditional cron.
 	if len(raw) >= 1000 {

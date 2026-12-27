@@ -1,6 +1,7 @@
 package tui
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/Psylar87/gotab/internal/cron"
@@ -9,6 +10,41 @@ import (
 	"github.com/charmbracelet/x/ansi"
 	"github.com/stretchr/testify/require"
 )
+
+func TestJobPathDisplayAndMismatch(t *testing.T) {
+	table := &testTable{text: "PATH=/usr/bin\n@daily backup --weekly\n"}
+	editor, err := cron.Open(table, func(string) error { t.Fatal("unexpected backup"); return nil })
+	require.NoError(t, err)
+	preview, err := editor.PreviewJobPath(editor.Jobs()[0].ID, []string{"/bin"})
+	require.NoError(t, err)
+	table.text = "PATH=/usr/bin\n" + preview.Raw
+	require.NoError(t, editor.Reload())
+	m := sizedModel(editor)
+	require.Contains(t, m.View(), "Custom PATH")
+	handleKeyPress(m, "e")
+	for _, s := range []string{"Job PATH", "Custom", "/bin", "/usr/bin"} {
+		require.Contains(t, ansi.Strip(m.View()), s)
+	}
+	press(m, tea.KeyEsc, tea.KeyEnter)
+	require.Contains(t, m.View(), "Job PATH")
+	require.Equal(t, "backup --weekly", m.form.value(command))
+	press(m, tea.KeyEnter)
+	require.False(t, editor.Dirty())
+	press(m, tea.KeySpace)
+	handleKeyPress(m, "u")
+	require.Contains(t, m.View(), "Job PATH")
+	require.Contains(t, m.View(), "/bin")
+	table.text = strings.Replace(table.text, "--weekly", "--monthly", 1)
+	require.NoError(t, editor.Reload())
+	m = sizedModel(editor)
+	require.Contains(t, m.View(), "PATH metadata mismatch")
+	handleKeyPress(m, "e")
+	require.Contains(t, m.View(), "could not be verified")
+	press(m, tea.KeyEsc, tea.KeyEnter)
+	require.Equal(t, "export PATH='/bin'; backup --monthly", m.form.value(command))
+	require.Contains(t, m.View(), "Unverified metadata")
+	require.False(t, editor.Dirty())
+}
 
 func TestEnvironmentPanel(t *testing.T) {
 	const text = `@daily first

@@ -102,6 +102,7 @@ func FuzzDocumentRoundTrip(f *testing.F) {
 	mixed, err := os.ReadFile("testdata/mixed.crontab")
 	require.NoError(f, err)
 	f.Add(string(mixed))
+	f.Add(nativeFixture("echo test"))
 	f.Add("PATH=/a::/b\r\n@daily example\nPATH=\nPATH='/My Tools'")
 	for _, s := range []string{"", "@daily echo hi", "# disabled\r\n", "0\t0 * * 7\tprintf '\\%s'  \r\n", "*/0 * * * * bad\n", "@reboot x\n# end"} {
 		f.Add(s)
@@ -118,10 +119,13 @@ func FuzzDocumentRoundTrip(f *testing.F) {
 			ids = append(ids, scope.JobIDs...)
 		}
 		jobs := e.Jobs()
-		require.Len(t, ids, len(jobs))
-		for i, job := range jobs {
-			require.Equal(t, job.ID, ids[i])
+		var inherited []string
+		for _, job := range jobs {
+			if job.CustomPath == "" {
+				inherited = append(inherited, job.ID)
+			}
 		}
+		require.Equal(t, inherited, ids)
 		if len(jobs) > 0 {
 			id := jobs[len(jobs)-1].ID
 			require.NoError(t, e.Toggle(id))

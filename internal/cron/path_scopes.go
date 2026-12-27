@@ -36,7 +36,9 @@ func (e *Editor) PathScopes() []PathScope {
 	line := 1
 	for _, item := range e.entries {
 		if item.job != nil {
-			current.JobIDs = append(current.JobIDs, item.job.ID)
+			if item.job.CustomPath == "" {
+				current.JobIDs = append(current.JobIDs, item.job.ID)
+			}
 		} else if name, value, ok := declaration(item.raw); ok {
 			if name == "PATH" {
 				// Don't offer an unused implicit scope before a leading PATH.

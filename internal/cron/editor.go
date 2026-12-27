@@ -108,8 +108,11 @@ func (e *Editor) Put(id, name, command, schedule string) error {
 		return nil
 	}
 	job.ID, job.Stopped = id, old.Stopped
-	e.replace(i, job)
-	return nil
+	job.CustomPath, job.PathMismatch = old.CustomPath, old.PathMismatch
+	if job.CustomPath != "" && strings.HasPrefix(strings.TrimLeft(command, " \t"), "-") {
+		return errors.New("cannot prefix a possible cron command option")
+	}
+	return e.replace(i, job)
 }
 
 func (e *Editor) Toggle(id string) error {
@@ -119,8 +122,7 @@ func (e *Editor) Toggle(id string) error {
 	}
 	job := *e.entries[i].job
 	job.Stopped = !job.Stopped
-	e.replace(i, &job)
-	return nil
+	return e.replace(i, &job)
 }
 
 func (e *Editor) Delete(id string) error {
@@ -174,6 +176,9 @@ func (e *Editor) Save() error {
 	text := e.content()
 	if text == e.base {
 		return nil
+	}
+	if err := e.checkJobPathBindings(text); err != nil {
+		return err
 	}
 	if err := e.validatePaths(); err != nil {
 		return err

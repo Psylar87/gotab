@@ -47,17 +47,24 @@ func (e *Editor) checkpoint(text string) {
 	e.originalPaths = e.PathScopes()
 }
 
-func (e *Editor) replace(index int, job *CronJob) {
-	line := &e.entries[index]
+func (e *Editor) replace(index int, job *CronJob) error {
+	line := e.entries[index]
 	if original, ok := e.original[job.ID]; ok {
 		if *original.job == *job {
-			*line = original
-			return
+			e.entries[index] = original
+			return nil
 		}
 		line.managed = original.managed || original.job.Name != job.Name || original.job.Command != job.Command
 	}
 	line.job = job
 	line.render()
+	if job.CustomPath != "" {
+		if err := checkJobPathLength(line.raw); err != nil {
+			return err
+		}
+	}
+	e.entries[index] = line
+	return nil
 }
 
 // Changes follows installed order, then creation order for newly staged jobs.
@@ -82,7 +89,7 @@ func (e *Editor) Changes() []Change {
 			continue
 		}
 		kind := Modified
-		if before.Name == after.Name && before.Schedule == after.Schedule && before.Command == after.Command {
+		if before.Name == after.Name && before.Schedule == after.Schedule && before.Command == after.Command && before.CustomPath == after.CustomPath {
 			kind = Resumed
 			if after.Stopped {
 				kind = Paused

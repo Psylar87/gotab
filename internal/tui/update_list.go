@@ -101,7 +101,7 @@ func runSelectedJob(m *Model) tea.Cmd {
 	if job == nil {
 		return nil
 	}
-	id, name, command := job.ID, job.Name, job.Command
+	id, name, command := job.ID, job.Name, job.NativeCommand()
 	m.InfoMsg = fmt.Sprintf("Running job: %s", name)
 	return func() tea.Msg {
 		_, err := logger.NewJobLogger(id, command).Run()

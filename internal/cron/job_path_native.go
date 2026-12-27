@@ -11,6 +11,98 @@ import (
 
 const jobPathMarker = "# gotab-path:"
 
+func pathMarkerLine(item entry) bool {
+	return item.job == nil && strings.HasPrefix(strings.TrimSpace(item.raw), jobPathMarker)
+}
+
+// Resolve duplicates before consuming any comments. A copied ID may have
+// been reassigned by parseDocument, so count the actual on-disk headers.
+func recognizeJobPaths(entries []entry) []entry {
+	counts := make(map[string]int)
+	for _, item := range entries {
+		if item.managed {
+			header, _, _ := strings.Cut(item.raw, "\n")
+			id, _ := parseHeader(header)
+			counts[id]++
+		}
+	}
+	out := entries[:0]
+	ctx := JobPathContext{Shell: "/bin/sh"}
+	known := true
+	for _, item := range entries {
+		if item.job == nil {
+			if name, value, ok := declaration(item.raw); ok {
+				if name == "SHELL" {
+					ctx.Shell = value
+				}
+			} else if raw := strings.TrimSpace(item.raw); raw != "" && !strings.HasPrefix(raw, "#") {
+				known = false
+			}
+		}
+		last := len(out) - 1
+		if item.job != nil && last >= 0 && pathMarkerLine(out[last]) {
+			raw := out[last].raw + item.raw
+			_, value, ok := restoreJobPath(raw)
+			j := item.job
+			if ok && known && ctx.CheckShell() == nil && item.managed && counts[j.ID] == 1 && (last == 0 || !pathMarkerLine(out[last-1])) {
+				j.CustomPath = value
+				j.Command = strings.TrimPrefix(j.Command, exportStart+value+exportEnd)
+				item.raw = raw
+				out = out[:last]
+			} else {
+				j.PathMismatch = true
+			}
+		}
+		out = append(out, item)
+	}
+	clear(entries[len(out):])
+	return out
+}
+
+// A deletion can bring an orphan marker next to a matching job or make a
+// duplicate ID unique. Never silently change ownership across a save/reload.
+func (e *Editor) checkJobPathBindings(text string) error {
+	if !strings.Contains(text, jobPathMarker) {
+		return nil
+	}
+	expected := make(map[string]string)
+	for _, item := range e.entries {
+		if j := item.job; j != nil && j.CustomPath != "" {
+			expected[j.ID] = j.NativeCommand()
+		}
+	}
+	for _, item := range parseDocument(text) {
+		if j := item.job; j != nil && j.CustomPath != "" && expected[j.ID] == j.NativeCommand() {
+			delete(expected, j.ID)
+		} else if j != nil && j.CustomPath != "" {
+			return errors.New("edit would attach PATH metadata to a job; review with crontab -e")
+		}
+	}
+	if len(expected) > 0 {
+		return errors.New("edit would detach job PATH metadata; review with crontab -e")
+	}
+	return nil
+}
+
+// Inheritance is restored by removing only the verified export and marker.
+// Keep the job header, including the ID used for logs, in the draft.
+func (e *Editor) StageJobPathReset(id string) error {
+	i, err := e.find(id)
+	if err != nil {
+		return err
+	}
+	line := &e.entries[i]
+	raw, value, ok := restoreJobPath(line.raw)
+	if !ok || value != line.job.CustomPath || line.job.PathMismatch {
+		return errors.New("no verified job PATH to remove")
+	}
+	job := *line.job
+	job.CustomPath = ""
+	line.job = &job
+	line.raw = raw
+	return nil
+}
+
 // A checksum detects stale comments after manual edits. It is not proof of
 // authorship. Only recognize the exact generated syntax and matching job ID.
 func jobPathHeader(id, native string) string {
@@ -59,17 +151,24 @@ func (e *Editor) PreviewJobPath(id string, dirs []string) (JobPathPreview, error
 	if err != nil {
 		return JobPathPreview{}, err
 	}
-	if index > 0 && strings.HasPrefix(strings.TrimSpace(e.entries[index-1].raw), jobPathMarker) {
+	if e.entries[index].job.PathMismatch || index > 0 && pathMarkerLine(e.entries[index-1]) {
 		return JobPathPreview{}, errors.New("existing PATH metadata needs review")
 	}
 	line := e.entries[index]
+	if line.job.CustomPath != "" {
+		raw, value, ok := restoreJobPath(line.raw)
+		if !ok || value != line.job.CustomPath {
+			return JobPathPreview{}, errors.New("job PATH metadata changed")
+		}
+		line.raw = raw
+	}
 	if line.managed {
 		header, _, _ := strings.Cut(line.raw, "\n")
 		if saved, _ := parseHeader(header); saved != id {
 			return JobPathPreview{}, errors.New("ambiguous job ID in crontab")
 		}
 		for i, other := range e.entries {
-			if i != index && other.managed {
+			if i != index && other.managed && other.job.CustomPath == "" {
 				first, _, _ := strings.Cut(other.raw, "\n")
 				if saved, _ := parseHeader(first); saved == id {
 					return JobPathPreview{}, errors.New("duplicate job ID in crontab")
@@ -101,13 +200,20 @@ func (e *Editor) PreviewJobPath(id string, dirs []string) (JobPathPreview, error
 		return JobPathPreview{}, errors.New("job command no longer matches the draft")
 	}
 	raw := jobPathHeader(id, native) + nl + prefix + native + line.ending
-	for part := range strings.SplitAfterSeq(raw, "\n") {
-		if len(part) >= 1000 {
-			return JobPathPreview{}, errors.New("job with custom PATH exceeds portable cron line length")
-		}
+	if err := checkJobPathLength(raw); err != nil {
+		return JobPathPreview{}, err
 	}
 	if restored, value, ok := restoreJobPath(raw); !ok || restored != line.raw || value != result.Value {
 		return JobPathPreview{}, errors.New("cannot safely restore the original job")
 	}
 	return JobPathPreview{Raw: raw, Result: result}, nil
+}
+
+func checkJobPathLength(raw string) error {
+	for part := range strings.SplitAfterSeq(raw, "\n") {
+		if len(part) >= 1000 {
+			return errors.New("job with custom PATH exceeds portable cron line length")
+		}
+	}
+	return nil
 }

@@ -77,6 +77,9 @@ func parseDocument(text string) []entry {
 			}
 		}
 	}
+	if strings.Contains(text, jobPathMarker) {
+		return recognizeJobPaths(entries)
+	}
 	return entries
 }
 
@@ -119,6 +122,7 @@ func splitJob(line string) (string, string) {
 
 func (e *entry) render() {
 	j := e.job
+	native := j.NativeCommand()
 	header := ""
 	if e.managed || j.Stopped {
 		newline := "\n"
@@ -126,9 +130,19 @@ func (e *entry) render() {
 			newline = e.ending
 		}
 		header = metadata + j.ID + " " + j.Name + newline
+		if j.CustomPath != "" {
+			// Keep the original job header (including padding) across
+			// schedule, status and command edits when the name is unchanged.
+			_, rest, _ := strings.Cut(e.raw, "\n")
+			previous, _, _ := strings.Cut(rest, "\n")
+			if id, name := parseHeader(previous); id == j.ID && name == j.Name {
+				header = previous + "\n"
+			}
+			header = jobPathHeader(j.ID, native) + newline + header
+		}
 		if j.Stopped {
 			header += paused
 		}
 	}
-	e.raw = header + e.indent + j.Schedule + e.separator + j.Command + e.ending
+	e.raw = header + e.indent + j.Schedule + e.separator + native + e.ending
 }

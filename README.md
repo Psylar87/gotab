@@ -397,7 +397,14 @@ manual runs.
 <details>
 <summary>Job environment and Homebrew paths</summary>
 
-Press `e` to see the declarations above the selected job. For each variable,
+Press `e` to see the declarations above the selected job. A recognized
+**Job PATH** appears separately from the inherited `PATH`. The job's shell
+exports it before running the command, including during a manual run.
+Global PATH edits leave that override in place. If the job ID or command
+no longer matches its PATH marker, gotab flags the mismatch and shows the
+full command. A handwritten `export PATH` alone stays part of the command.
+
+For each variable,
 the last assignment before that job wins. For example:
 
 ```cron

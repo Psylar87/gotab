@@ -14,14 +14,16 @@ import (
 )
 
 type environmentPanel struct {
-	job      string
-	vars     map[string]string
-	local    cron.LocalEnvironment
-	zone     string
-	zoneNote string
-	custom   []string
-	offset   int
-	reveal   bool
+	job          string
+	vars         map[string]string
+	local        cron.LocalEnvironment
+	zone         string
+	zoneNote     string
+	custom       []string
+	offset       int
+	reveal       bool
+	jobPath      string
+	pathMismatch bool
 }
 
 func (m *Model) openEnvironment() {
@@ -34,7 +36,12 @@ func (m *Model) openEnvironment() {
 		m.ErrMsg = err.Error()
 		return
 	}
-	m.environment = environmentPanel{job: job.Name, vars: vars, local: cron.InspectLocal(job.Command, vars)}
+	search := vars
+	if job.CustomPath != "" {
+		search = maps.Clone(vars)
+		search["PATH"] = job.CustomPath
+	}
+	m.environment = environmentPanel{job: job.Name, vars: vars, local: cron.InspectLocal(job.Command, search), jobPath: job.CustomPath, pathMismatch: job.PathMismatch}
 	if job.Schedule != "@reboot" {
 		m.environment.zone = "Unknown"
 		if job.Zone.Location != nil {
@@ -131,6 +138,13 @@ func (p environmentPanel) lines(s *styles, w int) []string {
 		}
 	}
 	section("Environment variables")
+	if p.pathMismatch {
+		note("PATH metadata could not be verified. The full command is preserved.", s.warning)
+	}
+	if p.jobPath != "" {
+		add("Job PATH", terminalText(p.jobPath), s.info.Render("Custom"))
+		note("This job exports its own PATH before running the command.", s.secondary)
+	}
 	hasDefaults := false
 	for _, key := range standardVariables {
 		value, set := p.vars[key]
@@ -183,13 +197,17 @@ func (p environmentPanel) lines(s *styles, w int) []string {
 		add("Prefix", environmentValue(prefix), detected)
 		add("Bin", environmentValue(filepath.Join(prefix, "bin")), "")
 		status := "Not explicitly configured"
-		if _, ok := p.vars["PATH"]; ok {
+		if _, ok := p.vars["PATH"]; ok || p.jobPath != "" {
 			status = "Does not list Homebrew bin"
 			if p.local.BrewInPath {
 				status = "Includes Homebrew bin"
 			}
 		}
-		add("Cron PATH", status, "")
+		label := "Cron PATH"
+		if p.jobPath != "" {
+			label = "Job PATH"
+		}
+		add(label, status, "")
 		if tool := p.local.MissingTool; tool != "" {
 			note(fmt.Sprintf("%s may be missing from cron's PATH. Try %s.", environmentValue(filepath.Base(tool)), environmentValue(tool)), s.warning)
 		}

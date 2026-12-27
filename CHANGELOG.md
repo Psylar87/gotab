@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Recognize existing per-job PATH overrides, show them in Job Environment
+  and preserve them across ordinary job edits. Unverified PATH markers
+  leave the full command visible.
 - Choose Reboot in the job editor for `@reboot` schedules. New Custom
   schedules start empty and accept typing immediately, with examples
   and a live preview.

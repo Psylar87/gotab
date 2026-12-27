@@ -154,6 +154,14 @@ func (m *Model) layoutReview() {
 			add("Old command", c.Before.Command)
 		}
 		add("Command", job.Command)
+		if job.PathMismatch {
+			add("Job PATH", "Unverified metadata · full command preserved")
+		} else if job.CustomPath != "" {
+			add("Job PATH", job.CustomPath)
+		} else if c.Kind == cron.Modified && c.Before.CustomPath != "" {
+			add("Old PATH", c.Before.CustomPath)
+			add("Job PATH", "Inherited")
+		}
 	}
 	// Only add whitespace when it won't force a second page.
 	const hint = "Review your changes before saving them to the system crontab."

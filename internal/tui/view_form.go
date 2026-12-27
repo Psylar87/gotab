@@ -16,6 +16,13 @@ func (m *Model) renderJobForm() string {
 	w, h := m.contentAreaSize()
 	s := m.styles
 	details := []string{m.formInput(name, "Name", w), m.formInput(command, "Command", w)}
+	if job := m.form.original; job != nil && h >= 12 {
+		if job.PathMismatch {
+			details = append(details, m.formLabel("PATH", false)+s.warning.Render(truncateToWidth("Unverified metadata", w-formIndent)))
+		} else if job.CustomPath != "" {
+			details = append(details, m.formLabel("Job PATH", false)+truncateToWidth(terminalText(job.CustomPath), w-formIndent))
+		}
+	}
 	schedule := m.scheduleRows(w, h)
 	footer := []string{m.formKeys(w)}
 	if m.external.changed {

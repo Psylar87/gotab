@@ -70,13 +70,15 @@ func TestNativeJobPathPreview(t *testing.T) {
 			require.True(t, ok)
 			require.Equal(t, original, restored)
 			require.Equal(t, "/usr/bin:/bin", value)
-			// A conventional reader sees only the native shell command.
+			// The editor separates the override without changing native execution.
 			roundTrip := Editor{entries: parseDocument(surrounding + preview.Raw + tail)}
 			job := roundTrip.Jobs()[1]
 			require.Equal(t, previewJobID, job.ID)
 			require.Equal(t, test.stopped, job.Stopped)
 			require.Equal(t, test.schedule, job.Schedule)
-			require.Equal(t, native, job.Command)
+			require.Equal(t, command, job.Command)
+			require.Equal(t, "/usr/bin:/bin", job.CustomPath)
+			require.Equal(t, native, job.NativeCommand())
 			require.Equal(t, surrounding+preview.Raw+tail, roundTrip.content())
 			require.Equal(t, text, e.content())
 			require.False(t, e.Dirty())

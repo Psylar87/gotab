@@ -54,6 +54,11 @@ func (m *Model) renderList() string {
 		top = append(top, s.failure.Render(truncateToWidth("Check failed: "+terminalText(m.external.readErr.Error()), w)))
 	}
 	selected := m.GetSelectedJob()
+	if selected != nil && selected.PathMismatch {
+		top = append(top, s.warning.Render(truncateToWidth("PATH metadata mismatch · e Job environment", w)))
+	} else if selected != nil && selected.CustomPath != "" {
+		top = append(top, s.secondary.Render(truncateToWidth("Custom PATH · e Job environment", w)))
+	}
 	footer := []string{s.dashboardShortcuts(w, selected)}
 	if m.ErrMsg != "" {
 		footer = append([]string{s.failure.Render(truncateToWidth("Error: "+terminalText(m.ErrMsg), w))}, footer...)

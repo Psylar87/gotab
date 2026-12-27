@@ -20,15 +20,22 @@ var (
 )
 
 func EnsureDirs() error {
+	_, err := PrepareLaunchDirs()
+	return err
+}
+
+// PrepareLaunchDirs reports whether the standard data directories already
+// existed. An empty, user-created GOTAB_HOME alone is not an upgrade.
+func PrepareLaunchDirs() (bool, error) {
 	DataPath = os.Getenv("GOTAB_HOME")
 	repair := DataPath == ""
 	if repair {
 		home, err := os.UserHomeDir()
 		if err != nil {
-			return fmt.Errorf("set GOTAB_HOME to a private directory: %w", err)
+			return false, fmt.Errorf("set GOTAB_HOME to a private directory: %w", err)
 		}
 		if !filepath.IsAbs(home) {
-			return errors.New("HOME must be an absolute path or set GOTAB_HOME to a private directory")
+			return false, errors.New("HOME must be an absolute path or set GOTAB_HOME to a private directory")
 		}
 		DataPath = filepath.Join(home, ".gotab")
 	}
@@ -38,25 +45,30 @@ func EnsureDirs() error {
 	if !repair {
 		// Explicit data paths may include missing parent directories.
 		if err := os.MkdirAll(filepath.Dir(DataPath), 0700); err != nil {
-			return fmt.Errorf("cannot create parent of %q: %w", DataPath, underlying(err))
+			return false, fmt.Errorf("cannot create parent of %q: %w", DataPath, underlying(err))
 		}
 	}
 	root, err := prepareDir(unix.AT_FDCWD, DataPath, DataPath, repair)
 	if err != nil {
-		return err
+		return false, err
 	}
+	existing := true
 	for _, path := range []string{BackupPath, LogPath} {
+		var st unix.Stat_t
+		if unix.Fstatat(int(root.Fd()), filepath.Base(path), &st, unix.AT_SYMLINK_NOFOLLOW) != nil || st.Mode&unix.S_IFMT != unix.S_IFDIR {
+			existing = false
+		}
 		// Resolve children relative to the verified directory, even if its
 		// pathname is replaced while startup is in progress.
 		child, err := prepareDir(int(root.Fd()), filepath.Base(path), path, repair)
 		if err != nil {
-			return errors.Join(err, closeDir(root))
+			return false, errors.Join(err, closeDir(root))
 		}
 		if err := closeDir(child); err != nil {
-			return errors.Join(err, closeDir(root))
+			return false, errors.Join(err, closeDir(root))
 		}
 	}
-	return errors.Join(verifyPath(root), closeDir(root))
+	return existing, errors.Join(verifyPath(root), closeDir(root))
 }
 
 func closeDir(dir *os.File) error {

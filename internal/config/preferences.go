@@ -74,9 +74,9 @@ func preferenceDir(path string) (*os.File, error) {
 	return dir, nil
 }
 
-func preferenceStat(fd int) (unix.Stat_t, error) {
+func preferenceStat(fd int, file string) (unix.Stat_t, error) {
 	var st unix.Stat_t
-	err := unix.Fstatat(fd, preferencesFile, &st, unix.AT_SYMLINK_NOFOLLOW)
+	err := unix.Fstatat(fd, file, &st, unix.AT_SYMLINK_NOFOLLOW)
 	if errors.Is(err, unix.ENOENT) {
 		return unix.Stat_t{}, nil
 	}
@@ -84,7 +84,7 @@ func preferenceStat(fd int) (unix.Stat_t, error) {
 		return unix.Stat_t{}, err
 	}
 	if err := checkPreferences(st, os.Geteuid()); err != nil {
-		return st, fmt.Errorf("%s %w", preferencesFile, err)
+		return st, fmt.Errorf("%s %w", file, err)
 	}
 	return st, nil
 }
@@ -102,26 +102,30 @@ func checkPreferences(st unix.Stat_t, uid int) error {
 	return nil
 }
 
-func readPreferences(fd int) (p preferences, err error) {
-	st, err := preferenceStat(fd)
+func readPreferences(fd int) (preferences, error) {
+	return readPrivateFile(fd, preferencesFile, defaultDocument)
+}
+
+func readPrivateFile(fd int, file string, fallback []byte) (p preferences, err error) {
+	st, err := preferenceStat(fd, file)
 	if err != nil {
 		return p, err
 	}
 	if st.Nlink == 0 {
-		p.data = defaultDocument
+		p.data = fallback
 		return p, nil
 	}
-	n, err := unix.Openat(fd, preferencesFile, unix.O_RDONLY|unix.O_NOFOLLOW|unix.O_NONBLOCK|unix.O_CLOEXEC, 0)
+	n, err := unix.Openat(fd, file, unix.O_RDONLY|unix.O_NOFOLLOW|unix.O_NONBLOCK|unix.O_CLOEXEC, 0)
 	if err != nil {
 		return p, err
 	}
-	f := os.NewFile(uintptr(n), preferencesFile)
+	f := os.NewFile(uintptr(n), file)
 	defer func() { err = errors.Join(err, f.Close()) }()
 	if err := unix.Fstat(n, &p.original); err != nil {
 		return p, err
 	}
 	if !samePreferences(st, p.original) {
-		return p, errors.New("config.toml changed; retry")
+		return p, fmt.Errorf("%s changed; retry", file)
 	}
 	// Remove excess permissions without granting write access to a read-only file.
 	if st.Mode&07777 != st.Mode&0600 {
@@ -137,10 +141,10 @@ func readPreferences(fd int) (p preferences, err error) {
 		return p, err
 	}
 	if len(data) > maxPreferences {
-		return p, errors.New("config.toml exceeds 64 KiB")
+		return p, fmt.Errorf("%s exceeds 64 KiB", file)
 	}
 	if !utf8.Valid(data) {
-		return p, errors.New("invalid config.toml; expected UTF-8")
+		return p, fmt.Errorf("invalid %s; expected UTF-8", file)
 	}
 	p.data = data
 	return p, nil
@@ -151,7 +155,11 @@ func samePreferences(a, b unix.Stat_t) bool {
 		a.Nlink == b.Nlink && a.Size == b.Size && a.Ctim == b.Ctim && a.Mtim == b.Mtim
 }
 
-func replacePreferences(dir *os.File, original unix.Stat_t, data []byte) (err error) {
+func replacePreferences(dir *os.File, original unix.Stat_t, data []byte) error {
+	return replacePrivateFile(dir, preferencesFile, original, data)
+}
+
+func replacePrivateFile(dir *os.File, file string, original unix.Stat_t, data []byte) (err error) {
 	fd := int(dir.Fd())
 	name := ".config-" + rand.Text()
 	n, err := unix.Openat(fd, name, unix.O_WRONLY|unix.O_CREAT|unix.O_EXCL|unix.O_CLOEXEC, 0600)
@@ -176,19 +184,19 @@ func replacePreferences(dir *os.File, original unix.Stat_t, data []byte) (err er
 	if err := verifyPath(dir); err != nil {
 		return err
 	}
-	current, err := preferenceStat(fd)
+	current, err := preferenceStat(fd, file)
 	if err != nil {
 		return err
 	}
 	if !samePreferences(original, current) {
-		return errors.New("config.toml changed; retry")
+		return fmt.Errorf("%s changed; retry", file)
 	}
 	if original.Nlink == 0 {
 		// Publish a complete first-run file without replacing a concurrent creation.
-		if err := unix.Linkat(fd, name, fd, preferencesFile, 0); err != nil {
+		if err := unix.Linkat(fd, name, fd, file, 0); err != nil {
 			return err
 		}
 		return unix.Unlinkat(fd, name, 0)
 	}
-	return unix.Renameat(fd, name, fd, preferencesFile)
+	return unix.Renameat(fd, name, fd, file)
 }

@@ -63,6 +63,13 @@ func (m *Model) formInput(id field, label string, w int) string {
 	in := m.form.inputs[id]
 	active := m.form.active == id
 	prefix := m.formLabel(label, active)
+	if id == expression && in.Value() == "" {
+		in.Placeholder = "Enter a cron expression or shortcut"
+		in.PlaceholderStyle = m.styles.secondary
+		if !active {
+			return prefix + in.PlaceholderStyle.Render(truncateToWidth(in.Placeholder, w-formIndent))
+		}
+	}
 	if !active {
 		return prefix + truncateToWidth(terminalText(in.Value()), w-formIndent)
 	}
@@ -75,15 +82,15 @@ func (m *Model) scheduleRows(w, h int) []string {
 	s, f := m.styles, &m.form
 	p := f.preset
 	var options []string
-	for i, label := range []string{"Daily", "Hourly", "Weekly", "Monthly", "Custom"} {
+	for i, label := range []string{"Daily", "Hourly", "Weekly", "Monthly", "Reboot", "Custom"} {
 		if cron.Frequency(i) == p.Frequency {
 			options = append(options, s.selection.Bold(true).Render("◉ "+label))
 		} else {
 			options = append(options, s.secondary.Render("○ "+label))
 		}
 	}
-	gap := "    "
-	if w < 60 {
+	gap := "   "
+	if w < 64 {
 		gap = "  "
 	}
 	rows := wrapSegments(options, gap, w-2)
@@ -107,6 +114,8 @@ func (m *Model) scheduleRows(w, h int) []string {
 		return text
 	}
 	switch p.Frequency {
+	case cron.Reboot:
+		return rows
 	case cron.Custom:
 		return append(rows, m.formInput(expression, "Expression", w))
 	case cron.Weekly:
@@ -134,6 +143,13 @@ func (m *Model) previewRows(w, room int) []string {
 	job := cron.CronJob{Schedule: f.schedule(), Zone: f.zone}
 	job.Stopped = f.original != nil && f.original.Stopped
 	problem := f.problem
+	if job.Schedule == "" && problem == "" {
+		examples := "Examples: */15 * * * * (every 15 minutes) or @reboot (at startup)"
+		if w < len(examples) {
+			examples = "*/15 * * * * or @reboot"
+		}
+		return []string{s.secondary.Render(truncateToWidth(examples, w))}
+	}
 	if err := cron.ValidateSchedule(job.Schedule); err != nil && problem == "" {
 		problem = err.Error()
 	}
@@ -188,6 +204,15 @@ func (m *Model) previewRows(w, room int) []string {
 	if showNote && room >= 3 {
 		rows = append(rows, s.warning.Render(truncateToWidth(terminalText(job.Zone.Note), w)))
 	}
+	if job.Schedule == "@reboot" {
+		note := "Some systems also run this job when cron restarts.\nThe network may not be ready yet."
+		parts := strings.Split(ansi.Wrap(note, w, ""), "\n")
+		if len(rows)+len(parts) <= room {
+			for _, part := range parts {
+				rows = append(rows, s.secondary.Render(part))
+			}
+		}
+	}
 	return rows
 }
 
@@ -203,6 +228,9 @@ func (m *Model) formKeys(w int) string {
 		hints = []string{key("↑↓") + " Change", key("0–9") + " Type"}
 	}
 	next, save, cancel := key("Tab")+" Next", key("Enter")+" Save", key("Esc")+" Cancel"
+	if m.form.active == frequency && m.form.preset.Frequency == cron.Custom {
+		next = key("Tab") + " Edit expression"
+	}
 	items := append([]string{next}, hints...)
 	items = append(items, save, cancel)
 	if lipgloss.Width(strings.Join(items, "   ")) <= w {

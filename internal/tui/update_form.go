@@ -76,6 +76,8 @@ func (f *jobForm) fields() []field {
 	switch f.preset.Frequency {
 	case cron.Custom:
 		return append(fields, expression)
+	case cron.Reboot:
+		return fields
 	case cron.Weekly:
 		fields = append(fields, weekday)
 	case cron.Monthly:
@@ -140,12 +142,8 @@ func (f *jobForm) adjust(key string) {
 	low, high := 0, 59
 	switch f.active {
 	case frequency:
-		before := f.schedule()
 		count := int(cron.Custom) + 1
 		p.Frequency = cron.Frequency((int(p.Frequency) + step + count) % count)
-		if p.Frequency == cron.Custom && f.inputs[expression].Value() == "" {
-			f.inputs[expression].SetValue(before)
-		}
 		return
 	case weekday:
 		value, high = &p.Weekday, 6
@@ -191,6 +189,11 @@ func (m *Model) updateForm(msg tea.Msg) tea.Cmd {
 			f.focus(fields[(slices.Index(fields, f.active)+delta+len(fields))%len(fields)])
 			return nil
 		case "enter":
+			if f.preset.Frequency == cron.Custom && f.schedule() == "" {
+				f.focus(expression)
+				f.problem = "Enter a cron expression or shortcut"
+				return nil
+			}
 			id := ""
 			if f.original != nil {
 				id = f.original.ID
@@ -206,6 +209,12 @@ func (m *Model) updateForm(msg tea.Msg) tea.Cmd {
 			m.CurrentView = ViewList
 			return nil
 		default:
+			// Allow typing directly into a blank Custom schedule. Space
+			// still cycles frequencies; existing expressions need Tab.
+			if f.active == frequency && f.preset.Frequency == cron.Custom &&
+				f.inputs[expression].Value() == "" && k.Type == tea.KeyRunes && key != " " && !k.Alt {
+				f.focus(expression)
+			}
 			if f.active >= frequency {
 				f.adjust(key)
 				return nil

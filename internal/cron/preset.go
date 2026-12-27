@@ -14,6 +14,7 @@ const (
 	Hourly
 	Weekly
 	Monthly
+	Reboot
 	Custom
 )
 
@@ -25,6 +26,10 @@ type Preset struct {
 // Recognize only schedules that can be represented exactly by the controls.
 func ParsePreset(schedule string) Preset {
 	custom := Preset{Frequency: Custom, Hour: 2, Weekday: 1, MonthDay: 1}
+	if strings.TrimSpace(schedule) == "@reboot" {
+		custom.Frequency = Reboot
+		return custom
+	}
 	fields := strings.Fields(normalizeSchedule(schedule))
 	if len(fields) != 5 || fields[3] != "*" {
 		return custom
@@ -73,6 +78,8 @@ func (p Preset) Expression() string {
 		return fmt.Sprintf("%d %d * * %d", p.Minute, p.Hour, p.Weekday)
 	case Monthly:
 		return fmt.Sprintf("%d %d %d * *", p.Minute, p.Hour, p.MonthDay)
+	case Reboot:
+		return "@reboot"
 	}
 	return ""
 }
@@ -88,6 +95,8 @@ func (p Preset) description() string {
 		return fmt.Sprintf("Runs every %s at %s", time.Weekday(p.Weekday), clock)
 	case Monthly:
 		return fmt.Sprintf("Runs on day %d of each month at %s", p.MonthDay, clock)
+	case Reboot:
+		return "Runs at system startup"
 	}
 	return ""
 }

@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Choose Reboot in the job editor for `@reboot` schedules. New Custom
+  schedules start empty and accept typing immediately, with examples
+  and a live preview.
 - Press `p` to manage native cron PATH declarations, add directories
   manually or import selected terminal directories, and review affected
   jobs before staging. Saving rechecks the edited paths and requires

@@ -11,7 +11,7 @@ func TestPresetSchedules(t *testing.T) {
 		{"15 * * * *", "15 * * * *", "Runs every hour at minute 15"},
 		{"5 12 * * 3", "5 12 * * 3", "Runs every Wednesday at 12:05 PM"},
 		{"50 23 31 * *", "50 23 31 * *", "Runs on day 31 of each month at 11:50 PM"},
-		{"@reboot", "", "Runs at system startup"},
+		{"@reboot", "@reboot", "Runs at system startup"},
 		{"0 0,10 * * *", "", "Runs every day at 12:00 AM and 10:00 AM"},
 		{"30 8,17 * * MON-FRI", "", "Runs on weekdays at 8:30 AM and 5:30 PM"},
 		{"*/15 * * * *", "", "Runs every 15 minutes"},

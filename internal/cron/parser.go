@@ -125,9 +125,6 @@ func normalizeSunday(field string) (string, error) {
 }
 
 func HumanReadable(schedule string) string {
-	if strings.TrimSpace(schedule) == "@reboot" {
-		return "Runs at system startup"
-	}
 	if p := ParsePreset(schedule); p.Frequency != Custom {
 		return p.description()
 	}

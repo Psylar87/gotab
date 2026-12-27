@@ -55,6 +55,81 @@ func TestEditKeepsOriginalExpression(t *testing.T) {
 	}
 }
 
+func TestNewRebootAndCustomSchedules(t *testing.T) {
+	table := &testTable{}
+	editor, err := cron.Open(table, func(string) error { t.Fatal("unexpected backup"); return nil })
+	require.NoError(t, err)
+	m := sizedModel(editor)
+	m.beginForm(nil)
+	m.form.inputs[name].SetValue("Startup")
+	m.form.inputs[command].SetValue("echo ready")
+	press(m, tea.KeyTab, tea.KeyTab, tea.KeyLeft, tea.KeyLeft)
+	require.Equal(t, []field{name, command, frequency}, m.form.fields())
+	require.Contains(t, ansi.Strip(m.View()), "◉ Reboot")
+	require.Contains(t, m.View(), "when cron restarts")
+	require.Equal(t, "@reboot", m.form.schedule())
+	press(m, tea.KeyEnter)
+	require.Equal(t, "@reboot", m.Jobs[0].Schedule)
+	press(m, tea.KeyEnter)
+	require.Equal(t, cron.Reboot, m.form.preset.Frequency)
+	press(m, tea.KeyEsc)
+
+	m.beginForm(nil)
+	m.form.inputs[name].SetValue("Second")
+	m.form.inputs[command].SetValue("echo second")
+	press(m, tea.KeyTab, tea.KeyTab, tea.KeyLeft)
+	require.Empty(t, m.form.schedule())
+	for _, label := range []string{"Tab Edit expression", "Enter a cron expression", "*/15 * * * *", "@reboot"} {
+		require.Contains(t, ansi.Strip(m.View()), label)
+	}
+	press(m, tea.KeyEnter)
+	require.Equal(t, expression, m.form.active)
+	require.Equal(t, ViewAdd, m.CurrentView)
+	require.Len(t, m.Jobs, 1)
+	press(m, tea.KeyShiftTab)
+	for _, ch := range "@reboot" {
+		m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{ch}})
+	}
+	require.Equal(t, expression, m.form.active)
+	require.Equal(t, "@reboot", m.form.schedule())
+	press(m, tea.KeyShiftTab, tea.KeyRight, tea.KeyLeft, tea.KeyTab)
+	require.Equal(t, "@reboot", m.form.schedule())
+	press(m, tea.KeyEnter)
+	require.Equal(t, "@reboot", m.Jobs[1].Schedule)
+	require.Empty(t, table.text)
+}
+
+func TestStartupAndCustomFormSizes(t *testing.T) {
+	editor, err := cron.Open(&testTable{}, func(string) error { return nil })
+	require.NoError(t, err)
+	m := sizedModel(editor)
+	m.beginForm(nil)
+	for _, theme := range builtinThemes() {
+		m.styles = newStyles(colorRenderer(), theme.palette)
+		m.applyTheme(theme.palette)
+		for _, size := range [][2]int{{80, 24}, {30, 15}, {40, 24}, {37, 18}, {150, 45}} {
+			m.Update(tea.WindowSizeMsg{Width: size[0], Height: size[1]})
+			for _, freq := range []cron.Frequency{cron.Reboot, cron.Custom} {
+				m.form.preset.Frequency = freq
+				m.form.focus(frequency)
+				if freq == cron.Custom {
+					press(m, tea.KeyTab)
+				}
+				_, body, visible := m.panel()
+				require.True(t, visible)
+				require.LessOrEqual(t, lipgloss.Width(body), size[0]-6)
+				require.LessOrEqual(t, lipgloss.Height(body), size[1])
+				require.Contains(t, ansi.Strip(body), "Enter Save")
+				if size[0] >= 80 {
+					row := ansi.Strip(m.scheduleRows(66, 20)[0])
+					require.Contains(t, row, "Daily")
+					require.Contains(t, row, "Custom")
+				}
+			}
+		}
+	}
+}
+
 func TestFormPreviewUsesDraftPosition(t *testing.T) {
 	t.Setenv("GOTAB_CRON_TZ", "1")
 	const original = "CRON_TZ=Asia/Tokyo\n@daily echo test\nCRON_TZ=UTC\n"

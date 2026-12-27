@@ -206,7 +206,7 @@ Press `Esc` to return to the dashboard.
 
 In **New Job** or **Edit Job**, `▸` marks the active field. Move with `Tab`
 and `Shift+Tab`. Use `←`/`→` to select **Daily**, **Hourly**, **Weekly**,
-**Monthly**, or **Custom**. Adjust the day or time with `↑`/`↓` or type
+**Monthly**, **Reboot**, or **Custom**. Adjust the day or time with `↑`/`↓` or type
 numbers. Long commands scroll horizontally as you move the cursor.
 
 **Preview** updates the expression, schedule description, next run and
@@ -215,7 +215,14 @@ the end of the crontab. Paused jobs stay paused. `Enter` stages the edit
 for review; `Esc` cancels it. Installing changes still requires `s` and
 confirmation on the dashboard.
 
-Choose **Custom** for a five-field expression such as `0 9 * * MON-FRI`
+Choose **Reboot** to run at startup (`@reboot`). Some systems also run
+these jobs when the cron service restarts. The network and other services
+may still be starting when the job runs.
+
+For a new job, **Custom** starts empty. Type directly or press `Tab` to
+edit the expression. Switching frequencies keeps your custom draft.
+When editing a job, Custom starts with its existing schedule.
+Enter a shortcut like `@reboot` or a five-field expression such as `0 9 * * MON-FRI`
 (weekdays at 9 AM). gotab supports lists, stepped ranges, three-letter
 month and weekday names, Sunday as `0` or `7`, and these shortcuts:
 `@yearly`, `@annually`, `@monthly`, `@weekly`, `@daily`, `@midnight`,

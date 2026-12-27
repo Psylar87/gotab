@@ -147,22 +147,111 @@ func (p *pathManager) renderImport(s *styles, w, h int) string {
 	return strings.Join(append(lines, footer...), "\n")
 }
 
-func (p *pathManager) importSummary(s *styles, w int) []string {
-	start := len(p.draft.Entries)
-	added := p.candidate.Entries[start:]
-	lines := []string{s.name.Render("Import Summary"), pathSummary(added, w), fmt.Sprintf("Existing: %d", start), "", s.name.Render("Directories to Add")}
-	if p.problem != "" {
-		lines = append(pathWrap(p.problem, w), lines...)
+func importCounts(s *styles, w, added, existing, warnings int) []string {
+	title := s.name.Render("Import Summary")
+	count := fmt.Sprintf("%d warning", warnings)
+	if warnings != 1 {
+		count += "s"
+	}
+	if warnings > 0 {
+		count = s.warning.Render(count)
+	}
+	dirs := fmt.Sprintf("%d new · %d existing", added, existing)
+	summary := dirs + " · " + count
+	if gap := w - lipgloss.Width(title) - lipgloss.Width(summary); gap >= 2 {
+		return []string{title + strings.Repeat(" ", gap) + summary}
+	}
+	if lipgloss.Width(summary) <= w {
+		return []string{title, summary}
+	}
+	return []string{title, dirs, count}
+}
+
+func importTable(s *styles, w, start int, added []pathlist.Entry) []string {
+	var lines []string
+	const priorityWidth, modeWidth, statusWidth = 11, 14, 13
+	dirWidth := w - priorityWidth - modeWidth - statusWidth
+	if dirWidth >= 18 {
+		lines = append(lines, s.secondary.Render(fitToWidth("Priority", priorityWidth)+
+			fitToWidth("Directory", dirWidth)+fitToWidth("Permissions", modeWidth)+"Status"))
 	}
 	for i, e := range added {
-		lines = append(lines, pathWrap(fmt.Sprintf("%d  %s", start+i+1, e.Dir), w)...)
-		lines = append(lines, s.secondary.Render("   "+pathPermissions(e)))
-		for _, reason := range pathWarnings(e) {
-			for _, line := range pathWrap("! "+reason, w) {
-				lines = append(lines, s.warning.Render(line))
+		priority := fmt.Sprintf("%d", start+i+1)
+		mode := "Unavailable"
+		if e.Permissions != nil {
+			mode = fmt.Sprintf("%04o", *e.Permissions)
+		}
+		color := s.success
+		if len(e.Warnings) > 0 {
+			color = s.warning
+		}
+		status := color.Render(pathStatus(e))
+		if dirWidth < 18 {
+			lines = append(lines, pathWrap(priority+"  "+e.Dir, w)...)
+			if lipgloss.Width(mode+"  "+status) > w {
+				lines = append(lines, mode, status)
+			} else {
+				lines = append(lines, mode+"  "+status)
+			}
+			continue
+		}
+		lines = append(lines, fitToWidth("   "+priority, priorityWidth)+fitToWidth(e.Dir, dirWidth-1)+" "+
+			s.secondary.Render(fitToWidth(mode, modeWidth))+status)
+	}
+	return lines
+}
+
+func (p *pathManager) importSummary(s *styles, w, h int) []string {
+	start := len(p.draft.Entries)
+	added := p.candidate.Entries[start:]
+	var warnings []string
+	groupWritable := false
+	count := 0
+	for _, e := range added {
+		for _, warning := range e.Warnings {
+			count++
+			groupWritable = groupWritable || warning.Reason == pathlist.GroupWritable
+			text := "! " + warningReason(warning) + ": " + warning.Path
+			for _, line := range pathWrap(text, w) {
+				warnings = append(warnings, s.warning.Render(line))
 			}
 		}
 	}
-	lines = append(lines, "", s.name.Render("Resulting PATH"))
-	return append(lines, pathWrap("PATH="+p.candidate.Value, w)...)
+	lines := importCounts(s, w, len(added), start, count)
+	if p.problem != "" {
+		lines = append(pathWrap(p.problem, w), lines...)
+	}
+	for _, line := range pathWrap("Directories will be added to your PATH draft.", w) {
+		lines = append(lines, s.secondary.Render(line))
+	}
+	rule := s.border.Render(strings.Repeat("─", w))
+	generated := pathWrap("PATH="+p.candidate.Value, w)
+	table := importTable(s, w, start, added)
+	if groupWritable {
+		for _, line := range pathWrap("Group members may add or replace programs in these directories.", w) {
+			warnings = append(warnings, s.secondary.Render(line))
+		}
+	}
+	// Reserve the footer and separators before spending space on blank lines.
+	sections := 2
+	if count > 0 {
+		sections++
+	}
+	spare := h - len(lines) - len(table) - len(warnings) - len(generated) - 2*sections - 2
+	section := func(title string, body []string) {
+		if spare >= 2*sections {
+			lines = append(lines, "")
+		}
+		lines = append(lines, rule, s.name.Render(title))
+		if spare >= sections {
+			lines = append(lines, "")
+		}
+		lines = append(lines, body...)
+	}
+	section("Directories to Add", table)
+	if count > 0 {
+		section("Warnings", warnings)
+	}
+	section("Resulting PATH", generated)
+	return append(lines, rule)
 }

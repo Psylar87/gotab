@@ -27,16 +27,21 @@ func pathStatus(e pathlist.Entry) string {
 	}
 }
 
+func warningReason(warning pathlist.Warning) string {
+	reason := warning.Reason
+	if reason == "" {
+		return ""
+	}
+	return strings.ToUpper(reason[:1]) + reason[1:]
+}
+
 func pathWarnings(e pathlist.Entry) []string {
 	var lines []string
 	if e.DuplicateOf != 0 {
 		lines = append(lines, fmt.Sprintf("Duplicate of priority %d", e.DuplicateOf))
 	}
 	for _, warning := range e.Warnings {
-		reason := warning.Reason
-		if reason != "" {
-			reason = strings.ToUpper(reason[:1]) + reason[1:]
-		}
+		reason := warningReason(warning)
 		if warning.Path != e.Dir {
 			reason += ": " + terminalText(warning.Path)
 		}
@@ -154,7 +159,7 @@ func (p *pathManager) render(s *styles, w, h int) (string, string) {
 		lines = append(lines, "", pathKeys(s, w, "Enter "+action, "Esc Cancel"))
 		return title, strings.Join(lines, "\n")
 	}
-	title, lines := p.reference(s, w)
+	title, lines := p.reference(s, w, h)
 	footer := pathKeys(s, w, "↑↓ Scroll", "Esc Back")
 	if p.screen == pathReview || p.screen == pathImportReview {
 		action := "Enter Accept"
@@ -165,7 +170,7 @@ func (p *pathManager) render(s *styles, w, h int) (string, string) {
 			}
 		}
 		footer = pathKeys(s, w, action, "Esc Back")
-		if w >= 36 {
+		if w >= 36 && len(lines) > h-1 {
 			footer = pathKeys(s, w, "↑↓ Scroll", action, "Esc Back")
 		}
 	}
@@ -177,7 +182,7 @@ func (p *pathManager) render(s *styles, w, h int) (string, string) {
 		lines = append(lines[p.offset:p.offset+visible], s.secondary.Render("↑↓ "+page))
 	} else {
 		p.offset = 0
-		if len(lines) < visible {
+		if len(lines) < visible && p.screen != pathImportReview {
 			lines = append(lines, "")
 		}
 	}
@@ -355,7 +360,7 @@ func (p *pathManager) renderInput(s *styles, w, h int) (string, string) {
 	return title, strings.Join(append(lines, pathKeys(s, w, "Enter "+action, "Esc Cancel")), "\n")
 }
 
-func (p *pathManager) reference(s *styles, w int) (string, []string) {
+func (p *pathManager) reference(s *styles, w, h int) (string, []string) {
 	if p.screen == pathHelp {
 		lines := []string{s.name.Render("Search priority")}
 		lines = append(lines, pathWrap("The first matching executable wins. New directories go last.", w)...)
@@ -367,7 +372,7 @@ func (p *pathManager) reference(s *styles, w int) (string, []string) {
 	}
 	title, result := "PATH Preview", p.draft
 	if p.screen == pathImportReview {
-		return "Review PATH Import", p.importSummary(s, w)
+		return "Review PATH Import", p.importSummary(s, w, h)
 	}
 	if p.screen == pathReview {
 		title, result = "Review PATH Changes", p.candidate

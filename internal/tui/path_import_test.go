@@ -5,6 +5,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/Psylar87/gotab/internal/pathlist"
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
 	"github.com/charmbracelet/x/ansi"
@@ -101,6 +102,49 @@ func TestPathImportDetails(t *testing.T) {
 	require.Contains(t, body, s.warning.Render(truncateToWidth(reason, 56)))
 	pathKeysTest(t, m, "j")
 	require.Contains(t, m.paths.renderImport(s, 72, 20), s.success.Render("✓ Accessible"))
+}
+
+func TestImportReviewLayout(t *testing.T) {
+	s := newStyles(colorRenderer(), mocha())
+	p := pathManager{screen: pathImportReview}
+	p.draft.Entries = []pathlist.Entry{{Dir: "/usr/bin"}, {Dir: "/bin"}}
+	p.candidate.Entries = append(p.candidate.Entries, p.draft.Entries...)
+	p.candidate.Value = "/usr/bin:/bin"
+	mode := uint32(0775)
+	for _, dir := range []string{"/opt/homebrew/bin", "/opt/homebrew/sbin"} {
+		p.candidate.Value += ":" + dir
+		p.candidate.Entries = append(p.candidate.Entries, pathlist.Entry{
+			Dir: dir, Permissions: &mode,
+			Warnings: []pathlist.Warning{{Path: dir, Reason: pathlist.GroupWritable}},
+		})
+	}
+	_, body := p.render(s, 72, 20)
+	require.Contains(t, body, s.warning.Render("2 warnings"))
+	plain := ansi.Strip(body)
+	require.Contains(t, plain, "2 new · 2 existing · 2 warnings")
+	require.Contains(t, plain, "PATH="+p.candidate.Value)
+	require.Equal(t, 1, strings.Count(plain, "Group members"))
+	require.Equal(t, 2, strings.Count(plain, "0775"))
+	require.NotContains(t, plain, "Scroll")
+	for w := 24; w <= 72; w++ {
+		_, body = p.render(s, w, 12)
+		require.LessOrEqual(t, lipgloss.Width(body), w, body)
+		require.LessOrEqual(t, lipgloss.Height(body), 12)
+		require.Contains(t, ansi.Strip(body), "↑↓")
+	}
+	p.offset = 100
+	_, body = p.render(s, 56, 12)
+	require.Contains(t, ansi.Strip(body), "Scroll")
+	require.Contains(t, ansi.Strip(body), "Resulting PATH")
+	for i := range p.candidate.Entries {
+		p.candidate.Entries[i].Warnings = nil
+	}
+	mode = 0755
+	_, body = p.render(s, 72, 20)
+	require.NotContains(t, body, "Warnings")
+	require.NotContains(t, body, "Group members")
+	require.Contains(t, body, "0 warnings")
+	require.Zero(t, p.offset)
 }
 
 func TestPathImportScreens(t *testing.T) {

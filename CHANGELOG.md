@@ -7,11 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## 0.3.0 — 2026-12-27
+
 ### Added
 
 - Show offline What's New highlights once after upgrading. Press `w` to
   revisit them, or disable automatic popups in the window or `config.toml`.
-
 - Customize PATH in New Job and Edit Job. Copy inherited directories or
   start empty, add or import directories, and review changes before
   returning to the form. Restore inheritance with `R` in Job PATH Manager.

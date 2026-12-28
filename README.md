@@ -110,9 +110,6 @@ go build -o gotab ./cmd/gotab
 
 ## Features
 
-**Coming in v0.3.0:** PATH management, themes and configurable defaults.
-On `main`, press `w` for What's New.
-
 - **Schedule preview** — Check the next run and time zone for a preset or custom cron expression.
 - **Job management** — Create, edit, pause, resume or remove jobs.
 - **PATH management** — Type directories or import selected ones from your terminal for one job or several.
@@ -151,6 +148,7 @@ To try just the schedule change from the demo, move a nightly backup from 2 AM t
 | `s` | Save with confirmation |
 | `p` | Open PATH Manager |
 | `t` | Preview themes |
+| `w` | Reopen What's New |
 | `r` / `l` | Run now or view manual logs |
 | `?` | Show all dashboard shortcuts |
 | `q` | Quit with confirmation |

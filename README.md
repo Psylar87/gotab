@@ -29,9 +29,13 @@ Select a job to see its command, schedule in plain English, and next run.
 System cron keeps running your jobs even if you close or uninstall gotab.
 
 <p align="center">
-  <img src="assets/gotab.gif" width="800" alt="Changing a nightly backup from 2 AM to 3 AM, reviewing the old and new schedules, and confirming the save">
+  <img src="assets/gotab.gif" width="800" alt="Moving Nightly backup from 2 AM to 3 AM, adding /usr/local/bin to its PATH, reviewing both changes and confirming the save">
   <br>
-  Still images: <a href="assets/dashboard.png">Dashboard</a> · <a href="assets/schedule.png">Schedule builder</a>
+  <a href="assets/dashboard.png">Dashboard</a> ·
+  <a href="assets/schedule.png">Job editor</a> ·
+  <a href="assets/themes.png">Themes</a> ·
+  <a href="assets/path-manager.png">PATH Manager</a> ·
+  <a href="assets/pending-changes.png">Pending changes</a>
 </p>
 
 ## Installation
@@ -122,7 +126,7 @@ and manual runs. Global cron PATH changes apply only to scheduled jobs.
 
 ## Quick start
 
-To move a nightly backup from 2 AM to 3 AM, as in the demo:
+To try just the schedule change from the demo, move a nightly backup from 2 AM to 3 AM:
 
 1. Select the job with `↑` or `↓`, check its command and press `Enter`.
 2. Press `Tab` until you reach the hour. Change it to `03` and check the preview.

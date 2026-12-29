@@ -57,6 +57,38 @@ func TestANSI16PreservesTheme(t *testing.T) {
 	}
 }
 
+func TestNativeThemeLayout(t *testing.T) {
+	_, launch := preferenceFixture(t)
+	m := launch()
+	r := colorRenderer()
+	r.SetColorProfile(termenv.ANSI)
+	m.styles = newStyles(r, mocha())
+	m.openThemes()
+	for _, override := range []bool{false, true} {
+		m.themeOverride = override
+		for _, entry := range builtinThemes() {
+			m.themeID = entry.id
+			for _, size := range [][2]int{{30, 10}, {49, 24}, {80, 12}, {80, 24}} {
+				m.Update(tea.WindowSizeMsg{Width: size[0], Height: size[1]})
+				title, body, visible := m.panel()
+				require.True(t, visible)
+				require.LessOrEqual(t, lipgloss.Width(body), size[0]-6)
+				plain := strings.Join(strings.Fields(ansi.Strip(title+" "+body)), " ")
+				for _, text := range []string{"Active", "Terminal Native", entry.label,
+					"16 colors", "Other themes require 256 colors or TrueColor.", "unchanged", "Esc Back"} {
+					require.Contains(t, plain, text)
+				}
+				require.Equal(t, override, strings.Contains(plain, "GOTAB_THEME"))
+				require.Equal(t, !override, strings.Contains(plain, "Preferred"))
+				if size == [2]int{80, 24} {
+					require.Contains(t, plain, "Active theme Terminal Native")
+					require.Contains(t, plain, "Your theme preference is unchanged.")
+				}
+			}
+		}
+	}
+}
+
 func TestThemeSelectorSession(t *testing.T) {
 	table := &testTable{text: strings.Repeat("@reboot echo sample\n", 25)}
 	before := table.text

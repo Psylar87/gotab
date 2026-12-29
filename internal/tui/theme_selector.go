@@ -96,21 +96,43 @@ func (m *Model) updateThemes(key string) {
 	m.applyTheme(entries[m.themeCursor].palette)
 }
 
+func (m *Model) renderNativeTheme(w, h int) (string, string) {
+	s := m.styles
+	active := s.name.Render("Terminal Native")
+	preferred := s.name.Render(themeByID(m.themeID).label)
+	label := "Preferred theme"
+	if m.themeOverride {
+		label = "GOTAB_THEME"
+	}
+	back := s.key.Render("Esc") + " Back"
+	const requirement = "Other themes require 256 colors or TrueColor."
+	if w < len(requirement) || h < 9 {
+		return "Themes · 16 colors", strings.Join([]string{
+			"Active: " + active,
+			strings.TrimSuffix(label, " theme") + " (unchanged):",
+			preferred,
+			"Other themes require",
+			"256 colors or TrueColor.",
+			back,
+		}, "\n")
+	}
+	return "Themes", strings.Join([]string{
+		"Active theme     " + active,
+		fitToWidth(label, 17) + preferred,
+		"",
+		"Your terminal is using 16 colors.",
+		requirement,
+		"",
+		"Your theme preference is unchanged.",
+		"",
+		back,
+	}, "\n")
+}
+
 func (m *Model) renderThemes(w, h int) (string, string) {
 	s := m.styles
 	if s.renderer.ColorProfile() == termenv.ANSI {
-		label := "Preferred theme:"
-		if m.themeOverride {
-			label = "GOTAB_THEME:"
-		}
-		return "Themes", strings.Join([]string{
-			s.name.Render("Terminal Native"),
-			"16-color terminal",
-			"",
-			label,
-			themeByID(m.themeID).label,
-			s.key.Render("Esc") + " Back",
-		}, "\n")
+		return m.renderNativeTheme(w, h)
 	}
 	entries := builtinThemes()
 	title := "Themes"

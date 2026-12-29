@@ -118,6 +118,17 @@ for macOS and Linux on AMD64 and ARM64.
 
 ## 0.1.0 — Development milestone
 
+This initial Bubble Tea snapshot preceded the first public release.
+
+### Development
+- Split CI into test, lint, vet and build jobs, with race detection and
+  golangci-lint v2.10.1 (errcheck, staticcheck, govet, ineffassign and unused).
+- Addressed 39 errcheck findings, including deferred closes and file
+  removal. Added helpers for safe cleanup and handled missing files explicitly.
+- Switched from Bubble Tea's deprecated `Program.Start` to `Program.Run`
+  (SA1019), removed redundant formatting (S1039) and used `fmt.Fprintf`
+  for direct writes (QF1012). Adopted `testify/require` in tests.
+
 ### Added
 - Job list view displaying all cron jobs
 - Add new cron jobs with name, command, and schedule

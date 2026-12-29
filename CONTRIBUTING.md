@@ -147,9 +147,11 @@ for your machine into an empty directory and run `./gotab --version` and
 `./gotab --help` there.
 Before the first tag, snapshot versions start with `v0.0.0-snapshot-`.
 
-**Publishing:** Finalize `RELEASE_NOTES_vX.Y.Z.md` (remove “Draft” from
-the title), confirm the changelog date matches the planned release date,
-and wait for CI to pass on `main`.
+**Publishing:** Add the release notes to [docs/releases](docs/releases/)
+using the exact tag as the filename, including the `v` (for example,
+`docs/releases/v0.3.0.md`). Remove “Draft” from the title, confirm the
+changelog date matches the planned release date, and wait for CI to pass
+on the exact commit on `main`.
 Only push a new stable `vX.Y.Z` tag with explicit release approval.
 That push triggers publication to GitHub Releases using the notes for
 that tag. Branch pushes and prerelease tags do not publish. Homebrew

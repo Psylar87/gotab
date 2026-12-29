@@ -13,6 +13,8 @@ jobs:
     if: github.event.created && !github.event.deleted
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    env:
+      RELEASE_NOTES: docs/releases/${{ github.ref_name }}.md
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -30,9 +32,8 @@ jobs:
             echo "::error::The tagged commit needs a successful CI run on main."
             exit 1
           fi
-          notes="RELEASE_NOTES_${GITHUB_REF_NAME}.md"
-          if [[ ! -s "$notes" ]] || grep -qi 'draft' <(head -n 1 "$notes"); then
-            echo "::error::Finalize $notes before tagging."
+          if [[ ! -s "$RELEASE_NOTES" ]] || grep -qi 'draft' <(head -n 1 "$RELEASE_NOTES"); then
+            echo "::error::Finalize $RELEASE_NOTES before tagging."
             exit 1
           fi
 
@@ -46,6 +47,6 @@ jobs:
       - uses: goreleaser/goreleaser-action@a4f02ab5355a589de60d917a659ce617ed19b3de # v7.3.0
         with:
           version: v2.20.6
-          args: release --clean --release-notes RELEASE_NOTES_${{ github.ref_name }}.md
+          args: release --clean --release-notes ${{ env.RELEASE_NOTES }}
         env:
           GITHUB_TOKEN: ${{ github.token }}

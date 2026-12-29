@@ -18,6 +18,11 @@ func TestDefaultStyles(t *testing.T) {
 	editor, err := cron.Open(&testTable{}, func(string) error { return nil })
 	require.NoError(t, err)
 	s := NewModel(editor).styles
+	if s.renderer.ColorProfile() == termenv.ANSI {
+		require.Equal(t, lipgloss.NoColor{}, s.base.GetBackground())
+		require.Equal(t, lipgloss.Color("6"), s.selection.GetForeground())
+		return
+	}
 	for _, tc := range []struct {
 		style lipgloss.Style
 		color lipgloss.Color
@@ -70,7 +75,7 @@ func TestDashboardBackground(t *testing.T) {
 	require.NoError(t, err)
 	m := sizedModel(editor)
 	m.Update(tea.WindowSizeMsg{Width: 184, Height: 41})
-	for _, profile := range []termenv.Profile{termenv.TrueColor, termenv.ANSI256, termenv.ANSI} {
+	for _, profile := range []termenv.Profile{termenv.TrueColor, termenv.ANSI256} {
 		t.Run(profile.Name(), func(t *testing.T) {
 			r := colorRenderer()
 			r.SetColorProfile(profile)

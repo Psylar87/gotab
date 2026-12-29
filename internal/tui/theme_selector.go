@@ -69,6 +69,12 @@ func (m *Model) openThemes() {
 }
 
 func (m *Model) updateThemes(key string) {
+	if m.styles.renderer.ColorProfile() == termenv.ANSI {
+		if key == "enter" || key == "esc" || key == "escape" {
+			m.CurrentView = ViewList
+		}
+		return
+	}
 	entries := builtinThemes()
 	switch key {
 	case "up", "k":
@@ -91,8 +97,22 @@ func (m *Model) updateThemes(key string) {
 }
 
 func (m *Model) renderThemes(w, h int) (string, string) {
-	entries := builtinThemes()
 	s := m.styles
+	if s.renderer.ColorProfile() == termenv.ANSI {
+		label := "Preferred theme:"
+		if m.themeOverride {
+			label = "GOTAB_THEME:"
+		}
+		return "Themes", strings.Join([]string{
+			s.name.Render("Terminal Native"),
+			"16-color terminal",
+			"",
+			label,
+			themeByID(m.themeID).label,
+			s.key.Render("Esc") + " Back",
+		}, "\n")
+	}
+	entries := builtinThemes()
 	title := "Themes"
 	if m.themeOverride {
 		title += " (session)"

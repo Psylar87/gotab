@@ -28,6 +28,11 @@ type styles struct {
 }
 
 func newStyles(r *lipgloss.Renderer, t theme) *styles {
+	// The terminal controls all 16 palette entries. Use its native theme
+	// without changing the user's preferred theme for richer profiles.
+	if r.ColorProfile() == termenv.ANSI {
+		t = themeByID("terminal-native").palette
+	}
 	s := &styles{renderer: r, base: r.NewStyle()}
 	if t.background != nil {
 		s.base = s.base.Background(t.background)

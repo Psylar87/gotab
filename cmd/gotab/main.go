@@ -36,7 +36,7 @@ Options:
 
 Shortcuts:
   ?              Show keyboard shortcuts
-  t              Preview and save a theme
+  t              Preview and save a theme, or view the 16-color fallback
   u              Review pending changes
   s              Save changes with confirmation
 

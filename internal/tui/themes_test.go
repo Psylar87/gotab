@@ -36,7 +36,7 @@ func TestBuiltinThemeRendering(t *testing.T) {
 	m.styles = newStyles(colorRenderer(), mocha())
 	original := m.View()
 	for _, entry := range builtinThemes() {
-		for _, profile := range []termenv.Profile{termenv.TrueColor, termenv.ANSI256, termenv.Ascii} {
+		for _, profile := range []termenv.Profile{termenv.TrueColor, termenv.ANSI256, termenv.ANSI, termenv.Ascii} {
 			t.Run(entry.id+"/"+profile.Name(), func(t *testing.T) {
 				m.styles.renderer.SetColorProfile(profile)
 				m.applyTheme(entry.palette)
@@ -45,7 +45,7 @@ func TestBuiltinThemeRendering(t *testing.T) {
 				switch {
 				case profile == termenv.Ascii:
 					require.Equal(t, ansi.Strip(original), view)
-				case entry.id == "terminal-native":
+				case entry.id == "terminal-native" || profile == termenv.ANSI:
 					require.Contains(t, view, "\x1b[36m▸")
 					require.NotContains(t, view, "38;")
 					require.NotContains(t, view, "48;")

@@ -1,9 +1,12 @@
 package tui
 
 import (
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
+	"github.com/Psylar87/gotab/internal/config"
 	"github.com/Psylar87/gotab/internal/cron"
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
@@ -11,6 +14,48 @@ import (
 	"github.com/muesli/termenv"
 	"github.com/stretchr/testify/require"
 )
+
+func TestANSI16PreservesTheme(t *testing.T) {
+	dir, launch := preferenceFixture(t)
+	require.NoError(t, config.SaveTheme(dir, "catppuccin-latte"))
+	path := filepath.Join(dir, "config.toml")
+	before, err := os.ReadFile(path)
+	require.NoError(t, err)
+	for _, override := range []string{"", "dracula"} {
+		t.Setenv("GOTAB_THEME", override)
+		m := launch()
+		preferred := "catppuccin-latte"
+		if override != "" {
+			preferred = override
+		}
+		r := colorRenderer()
+		r.SetColorProfile(termenv.ANSI)
+		m.styles = newStyles(r, themeByID(m.themeID).palette)
+		require.Contains(t, m.renderHelp(56, 20), "View theme")
+		native := m.View()
+		m.applyTheme(themeByID("terminal-native").palette)
+		require.Equal(t, native, m.View())
+		for _, exit := range []tea.KeyType{tea.KeyEnter, tea.KeyEsc} {
+			m.openThemes()
+			m.Update(tea.WindowSizeMsg{Width: 30, Height: 10})
+			require.Contains(t, m.View(), "Terminal Native")
+			require.Contains(t, m.View(), themeByID(preferred).label)
+			press(m, tea.KeyDown, exit)
+			require.Equal(t, ViewList, m.CurrentView)
+			require.Equal(t, preferred, m.themeID)
+		}
+		after, err := os.ReadFile(path)
+		require.NoError(t, err)
+		require.Equal(t, before, after)
+		for _, profile := range []termenv.Profile{termenv.ANSI256, termenv.TrueColor} {
+			next := launch()
+			r.SetColorProfile(profile)
+			next.styles = newStyles(r, themeByID(next.themeID).palette)
+			require.Equal(t, preferred, next.themeID)
+			require.Equal(t, themeByID(preferred).palette.background, next.styles.base.GetBackground())
+		}
+	}
+}
 
 func TestThemeSelectorSession(t *testing.T) {
 	table := &testTable{text: strings.Repeat("@reboot echo sample\n", 25)}

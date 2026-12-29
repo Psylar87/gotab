@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Use Terminal Native automatically on 16-color terminals without changing
+  the saved theme. Press `t` to see the active and preferred themes.
+
 ### Fixed
 
 - Keep Catppuccin Latte error text readable in 256-color terminals by

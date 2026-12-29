@@ -147,7 +147,7 @@ To try just the schedule change from the demo, move a nightly backup from 2 AM t
 | `u` | Review pending changes |
 | `s` | Save with confirmation |
 | `p` | Open PATH Manager |
-| `t` | Preview themes |
+| `t` | Preview themes or check the active 16-color fallback |
 | `w` | Reopen What's New |
 | `r` / `l` | Run now or view manual logs |
 | `?` | Show all dashboard shortcuts |
@@ -192,6 +192,8 @@ to report a vulnerability privately.
 
 gotab adapts colors from Catppuccin, Tokyo Night, Dracula, Nord and Gruvbox.
 Some colors are adjusted for contrast in 256-color terminals.
+With only 16 colors, gotab automatically uses Terminal Native. Press `t` to
+see your preferred theme. It applies again in a 256-color or TrueColor terminal.
 See the [palette credits and licenses](THIRD_PARTY_NOTICES.md#theme-palettes).
 
 The gotab logo is an AI-generated interpretation of the

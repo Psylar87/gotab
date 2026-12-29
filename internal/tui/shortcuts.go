@@ -5,6 +5,7 @@ import (
 
 	"github.com/Psylar87/gotab/internal/cron"
 	"github.com/charmbracelet/lipgloss"
+	"github.com/muesli/termenv"
 )
 
 func (s *styles) dashboardShortcuts(w int, selected *cron.CronJob) string {
@@ -82,10 +83,14 @@ func (m *Model) renderHelp(w, h int) string {
 	group("Environment", item("e", "Job environment"), item("p", "PATH Manager"))
 	group("Crontab", item("s", "Save changes"), item("u", "Review changes"),
 		item("i", "Reload crontab"), item("b", "Create backup"))
+	themeAction := "Change theme"
+	if s.renderer.ColorProfile() == termenv.ANSI {
+		themeAction = "View theme"
+	}
 	if h <= 20 && w >= 40 {
-		group("Appearance", item("t", "Change theme")+"    "+s.key.Render("w")+" What's New")
+		group("Appearance", item("t", themeAction)+"    "+s.key.Render("w")+" What's New")
 	} else {
-		group("Appearance", item("t", "Change theme"), item("w", "What's New"))
+		group("Appearance", item("t", themeAction), item("w", "What's New"))
 	}
 
 	footer := s.key.Render("Esc") + " or " + s.key.Render("?") + " Back"

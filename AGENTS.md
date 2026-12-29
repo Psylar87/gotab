@@ -1,11 +1,11 @@
 # Working on gotab
 
-Follow the guiding principles and commit conventions in `CONTRIBUTING.md`.
-Native cron owns scheduling. Preserve the user's original crontab text and
-require explicit confirmation before installation.
+See `CONTRIBUTING.md` for design principles, commit conventions and releases.
+Native cron owns scheduling. Preserve untouched crontab text byte for byte
+and require explicit confirmation before installation.
 
-- Use fake crontab backends and temporary data directories for tests. Never
-  run integration tests against the developer's real crontab.
+- Use fake crontab backends and temporary data directories for tests and
+  previews. `GOTAB_HOME` alone still allows access to the real crontab.
 - Keep each commit focused and buildable. Include regression tests with
   fixes and update `README.md` and `CHANGELOG.md` for user-facing changes.
 - Before integration, run `go test -race ./...`, `go vet ./...`,

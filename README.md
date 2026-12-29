@@ -191,6 +191,7 @@ to report a vulnerability privately.
 <summary><strong>Acknowledgments</strong></summary>
 
 gotab adapts colors from Catppuccin, Tokyo Night, Dracula, Nord and Gruvbox.
+Some colors are adjusted for contrast in 256-color terminals.
 See the [palette credits and licenses](THIRD_PARTY_NOTICES.md#theme-palettes).
 
 The gotab logo is an AI-generated interpretation of the

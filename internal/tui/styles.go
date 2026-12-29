@@ -5,6 +5,7 @@ import (
 
 	"github.com/charmbracelet/lipgloss"
 	"github.com/charmbracelet/x/ansi"
+	"github.com/muesli/termenv"
 )
 
 // An empty role inherits the terminal default. Lip Gloss accepts both RGB
@@ -13,6 +14,7 @@ type theme struct {
 	background                       lipgloss.TerminalColor
 	text, secondary, border          lipgloss.Color
 	success, failure, info, warning  lipgloss.Color
+	failure256                       lipgloss.Color
 	accent, selection, pending, name lipgloss.Color
 }
 
@@ -41,6 +43,9 @@ func newStyles(r *lipgloss.Renderer, t theme) *styles {
 	s.secondary = foreground(t.secondary)
 	s.border = foreground(t.border)
 	s.success = foreground(t.success)
+	if t.failure256 != "" && r.ColorProfile() == termenv.ANSI256 {
+		t.failure = t.failure256
+	}
 	s.failure = foreground(t.failure)
 	s.info = foreground(t.info)
 	s.warning = foreground(t.warning)

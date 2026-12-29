@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Keep Catppuccin Latte error text readable in 256-color terminals by
+  using a dark red fallback. The TrueColor palette is unchanged.
+
 ## 0.3.0 — 2026-12-27
 
 ### Added

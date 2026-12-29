@@ -64,6 +64,17 @@ func TestBuiltinThemeRendering(t *testing.T) {
 	require.Equal(t, original, m.View())
 }
 
+func TestLatteErrorColors(t *testing.T) {
+	r := colorRenderer()
+	latte := themeByID("catppuccin-latte").palette
+	r.SetColorProfile(termenv.ANSI256)
+	s := newStyles(r, latte)
+	require.Contains(t, s.failure.Render("error"), "38;5;125;")
+	require.NotEqual(t, s.pending.Render("error"), s.failure.Render("error"))
+	r.SetColorProfile(termenv.TrueColor)
+	require.Equal(t, lipgloss.Color("#d20f39"), newStyles(r, latte).failure.GetForeground())
+}
+
 // Evaluate the colors actually emitted, including xterm palette conversion.
 func checkContrast(t *testing.T, s *styles) {
 	t.Helper()

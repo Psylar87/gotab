@@ -55,6 +55,8 @@ func builtinThemes() []builtinTheme {
 			text:       "#4c4f69", secondary: "#5c5f77", border: "#7c7f93",
 			success: "#287224", failure: "#d20f39", info: "#07658c", warning: "#925800",
 			accent: "#7627d8", selection: "#175aca", pending: "#a42b08", name: "#484bb6",
+			// Automatic conversion to 161 falls below 4.5:1 on background 255.
+			failure256: "125",
 		}},
 		{"tokyo-night", "Tokyo Night", theme{
 			background: lipgloss.CompleteColor{TrueColor: "#1a1b26", ANSI256: "234", ANSI: "0"},
